@@ -57,7 +57,7 @@ A fresh checkout has no prepared cases or saved assessments. Preparation creates
 are not another runnable installation and are not read by the application.
 
 The previous generation/reference-analysis/export CLI and TUI are retired;
-active commands are `simlab tui` and `simlab prepare password-spray`.
+active commands are `simlab tui`, `simlab web`, and `simlab prepare password-spray`.
 Shared environment definitions, Windows schemas, provenance, generation, and
 real Wazuh evaluation remain dependencies of the investigation. The unused
 failed-Kerberos route is now an unchanged test fixture, preserving coverage

@@ -51,6 +51,25 @@ docker compose -f integrations/wazuh/compose.yaml down
 See [first investigation](docs/first-investigation.md) for the timeline,
 expected results, filtering, runtime boundaries, and reporting behavior.
 
+## Local dashboard
+
+Open saved investigations with `uv run simlab web` and click the terminal link
+in supported terminals. You can also open `http://127.0.0.1:8765` directly.
+Select an evaluation, switch between its Wazuh rule-test
+matches, and filter the evidence timeline by account, host, event ID, IP, or UTC
+time. **Context** offers source, earlier activity, and successful-logon pivots.
+Select a row to inspect its Windows fields and copy its evidence reference.
+
+Use **Add to shortlist** to collect evidence for the assessment. **Save
+assessment** saves your disposition, notes, and selected evidence to the same
+verified report format used by the TUI. Reopening that evaluation restores the
+latest saved assessment. The dashboard prompts before discarding edits.
+
+**Prepare investigation** collects a new Wazuh evaluation after you start the
+local manager. Saved investigations and reports open with Docker stopped.
+Use `--output-root` for another saved output directory or `--port` to change the
+loopback port. Press Ctrl+C to stop the server.
+
 ## Fidelity and limits
 
 Windows events are simulated, not captured endpoint evidence. Values are
@@ -79,7 +98,7 @@ tests/          Behavior, integrity, UI, and fidelity checks
 outputs/        Saved cases, evaluations, and reports (Git-ignored)
 ```
 
-The active CLI exposes only `tui` and `prepare password-spray`.
+The active CLI exposes `tui`, `web`, and `prepare password-spray`.
 Failed-Kerberos generator coverage remains under `tests/fixtures/`; it is not
 another selectable investigation.
 

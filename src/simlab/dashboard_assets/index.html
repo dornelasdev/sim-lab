@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0d0d">
+  <title>Investigations · SimLab</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to investigation</a>
+  <aside class="sidebar" aria-label="Investigation library">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">S</span><span>SimLab</span></div>
+    <button class="button primary-button prepare-button" id="open-preparation" type="button">Prepare investigation</button>
+    <div class="library-heading">
+      <h2>Investigations</h2>
+      <button class="button quiet" type="button" id="refresh">Refresh</button>
+    </div>
+    <ul id="case-list" class="case-list"></ul>
+    <p id="catalog-status" class="warning-text small" role="status"></p>
+    <div class="sidebar-footer"><span class="local-dot" aria-hidden="true"></span>Local workspace</div>
+  </aside>
+  <main id="main" tabindex="-1">
+    <header class="topbar">
+      <div class="breadcrumb"><span>Investigations</span><span aria-hidden="true">/</span><span id="breadcrumb">Saved cases</span></div>
+      <span class="badge">Wazuh lab</span>
+    </header>
+    <div class="workspace">
+      <section class="empty-state" id="notice" role="status">Loading saved investigations…</section>
+      <article id="investigation" hidden aria-labelledby="case-title">
+        <header class="case-heading">
+          <div class="case-label"><span class="signal-mark" aria-hidden="true">!</span><span>Authentication investigation</span></div>
+          <h1 id="case-title"></h1>
+          <p id="case-subtitle" class="muted"></p>
+        </header>
+        <nav class="section-nav" aria-label="Investigation sections">
+          <a href="#alert">Alert</a>
+          <a href="#evidence">Evidence</a>
+          <a href="#context">Context</a>
+          <a href="#assessment">Assessment</a>
+        </nav>
+
+        <section class="panel match-panel" id="alert" aria-labelledby="matches-title">
+          <div class="panel-heading">
+            <div><h2 id="matches-title">Wazuh rule-test matches</h2><p id="match-summary" class="muted small"></p></div>
+            <span id="wazuh-version" class="badge"></span>
+          </div>
+          <div class="match-content">
+            <div id="match-list" class="match-list" role="group" aria-label="Choose a rule-test match"></div>
+            <div id="match-detail" class="match-detail" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <div class="evidence-grid" id="evidence">
+          <section class="panel timeline" aria-labelledby="timeline-title">
+            <div class="panel-heading">
+              <div><h2 id="timeline-title">Evidence timeline</h2><p id="evidence-count" class="muted small" aria-live="polite"></p></div>
+              <span class="badge">UTC</span>
+            </div>
+            <div class="filters">
+              <input id="event-search" type="search" aria-label="Filter by account, host, event ID, IP or time" placeholder="Filter events…" autocomplete="off">
+              <div class="segmented" role="group" aria-label="Evidence scope">
+                <button class="button" id="all-events" type="button" aria-pressed="true">All events</button>
+                <button class="button" id="match-events" type="button" aria-pressed="false">Match evidence</button>
+                <button class="button" id="shortlisted-events" type="button" aria-pressed="false" title="Show shortlisted events within the current scope">Shortlist (0)</button>
+              </div>
+            </div>
+            <details class="advanced-filters" id="advanced-filters">
+              <summary>Advanced filters</summary>
+              <form id="evidence-filters">
+                <div class="field-grid">
+                  <label>Account<input name="account" type="text" maxlength="120"></label>
+                  <label>Host<input name="host" type="text" maxlength="120"></label>
+                  <label>Source IP<input name="source_ip" type="text" maxlength="45"></label>
+                  <label>Event ID<select name="event_id" id="filter-event-id"></select></label>
+                  <label>From (UTC)<input name="from" placeholder="HH:MM[:SS] or ISO" maxlength="40"></label>
+                  <label>To (UTC)<input name="to" placeholder="HH:MM[:SS] or ISO" maxlength="40"></label>
+                </div>
+                <div class="form-actions">
+                  <button class="button" type="submit">Apply filters</button>
+                  <button class="button quiet" id="clear-filters" type="button">Clear filters</button>
+                </div>
+              </form>
+            </details>
+            <p id="filter-status" class="inline-status small" role="status" hidden></p>
+            <div class="table-scroll" id="timeline-scroll">
+              <table aria-label="Windows event timeline">
+                <thead><tr><th scope="col">Time</th><th scope="col">Event</th><th scope="col">Host</th><th scope="col">Account</th><th scope="col">Scope</th></tr></thead>
+                <tbody id="event-rows"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel inspector" aria-labelledby="event-title">
+            <div class="panel-heading">
+              <h2 id="event-title">Selected event</h2>
+              <button class="button" id="shortlist-event" type="button" hidden>Add to shortlist</button>
+            </div>
+            <div id="event-detail" class="event-detail" aria-live="polite"></div>
+            <div class="inspector-actions" id="inspector-actions" hidden>
+              <button class="button" id="copy-reference" type="button">Copy evidence reference</button>
+              <p id="copy-status" role="status" class="small"></p>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel context" id="context" aria-labelledby="context-title">
+          <div class="panel-heading"><h2 id="context-title">Investigation context</h2></div>
+          <div class="context-body">
+            <div class="form-actions" aria-label="Evidence pivots">
+              <button class="button" id="pivot-source" type="button">Source timeline</button>
+              <button class="button" id="pivot-earlier" type="button">Earlier activity</button>
+              <button class="button" id="pivot-success" type="button">Successful logons</button>
+            </div>
+            <details><summary>Analyst brief and environment</summary><p class="guidance" id="analyst-brief"></p></details>
+            <details><summary>Windows event-ID reference</summary><p class="guidance" id="event-notes"></p></details>
+            <details><summary>Evidence coverage and limitations</summary><ul id="limitations"></ul></details>
+          </div>
+        </section>
+        <section class="panel assessment" id="assessment" aria-labelledby="assessment-title">
+          <div class="panel-heading">
+            <div><h2 id="assessment-title">Assessment</h2><p class="muted small">Record your decision and the evidence that supports it.</p></div>
+            <span class="badge" id="assessment-state">New draft</span>
+          </div>
+          <form class="assessment-body" id="assessment-form">
+            <label>Disposition<select name="disposition" id="disposition" required></select></label>
+            <div class="field-grid" id="assessment-notes"></div>
+            <p id="assessment-evidence" class="muted small"></p>
+            <div class="form-actions">
+              <button class="button primary-button" id="save-assessment" type="submit" disabled>Save assessment</button>
+              <button class="button" id="view-report" type="button" disabled>View saved report</button>
+              <button class="button quiet" id="load-assessment" type="button">Reload saved assessment</button>
+            </div>
+            <p class="inline-status small" id="assessment-status" role="status" hidden></p>
+          </form>
+        </section>
+      </article>
+    </div>
+  </main>
+  <dialog id="preparation-dialog" aria-labelledby="preparation-title">
+    <div class="dialog-heading">
+      <h2 id="preparation-title">Prepare password-spray investigation</h2>
+      <form method="dialog"><button class="button quiet">Close</button></form>
+    </div>
+    <div class="dialog-body">
+      <p class="muted">Start Docker and the local Wazuh manager before preparation.</p>
+      <pre class="command">docker compose -f integrations/wazuh/compose.yaml up -d</pre>
+      <p class="inline-status small" id="preparation-status" role="status"></p>
+      <div class="form-actions">
+        <button class="button primary-button" id="start-preparation" type="button">Prepare case</button>
+        <button class="button" id="open-prepared" type="button" hidden>Open investigation</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="report-dialog" aria-labelledby="report-title">
+    <div class="dialog-heading">
+      <h2 id="report-title">Saved assessment report</h2>
+      <form method="dialog"><button class="button quiet">Close</button></form>
+    </div>
+    <div class="dialog-body">
+      <pre class="report" id="report-text"></pre>
+    </div>
+  </dialog>
+</body>
+</html>

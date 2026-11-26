@@ -21,6 +21,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     tui.set_defaults(handler=_run_tui)
 
+    web = commands.add_parser("web", help="Run the local investigation dashboard.")
+    web.add_argument("--project-root", default=Path.cwd(), type=Path)
+    web.add_argument("--output-root", type=Path)
+    web.add_argument("--port", type=int, default=8765)
+    web.set_defaults(handler=_run_web)
+
     prepare = commands.add_parser(
         "prepare",
         help="Prepare one investigation and collect actual Wazuh rule-test results.",
@@ -47,6 +53,14 @@ def _run_tui(arguments: argparse.Namespace) -> int:
     from simlab.tui import run_tui
 
     run_tui(arguments.project_root)
+    return 0
+
+
+def _run_web(arguments: argparse.Namespace) -> int:
+    from simlab.dashboard import run_dashboard
+
+    output_root = arguments.output_root or arguments.project_root / "outputs"
+    run_dashboard(output_root, arguments.port, project_root=arguments.project_root)
     return 0
 
 
