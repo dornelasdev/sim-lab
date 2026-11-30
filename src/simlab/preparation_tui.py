@@ -1,4 +1,4 @@
-"""Start the first investigation using the existing real Wazuh preparation path."""
+"""Start an investigation using the real Wazuh preparation path."""
 
 import asyncio
 from pathlib import Path
@@ -8,13 +8,15 @@ from textual import on, work
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import Screen
-from textual.widgets import Button, Footer, Header, Static
+from textual.widgets import Button, Footer, Header, Select, Static
 from textual.worker import Worker
 
+from simlab.investigation import EXERCISE_LABELS
 from simlab.investigation_tui import InvestigationScreen
 from simlab.wazuh_evaluation import (
     PreparedInvestigation,
     prepare_password_spray_investigation,
+    prepare_powershell_investigation,
 )
 
 
@@ -39,9 +41,14 @@ class PreparationScreen(Screen):
             Vertical(id="preparation-card", classes="panel") as card,
         ):
             card.border_title = "Start an investigation"
+            yield Select(
+                [(label, exercise) for exercise, label in EXERCISE_LABELS.items()],
+                value="password-spray",
+                allow_blank=False,
+                id="preparation-exercise",
+            )
             yield Static(
-                "Current exercise: unexplained domain authentication activity.\n"
-                "Environment: CORP, with DC01, WS01, and the FS01 SMB server.",
+                "Choose a domain authentication or Windows workstation exercise.",
                 id="preparation-brief",
                 markup=False,
             )
@@ -87,9 +94,15 @@ class PreparationScreen(Screen):
 
     @work(group="case-preparation", exit_on_error=False)
     async def prepare_in_background(self) -> None:
+        exercise = self.query_one("#preparation-exercise", Select).value
+        prepare = (
+            prepare_powershell_investigation
+            if exercise == "powershell-triage"
+            else prepare_password_spray_investigation
+        )
         try:
             prepared = await asyncio.to_thread(
-                prepare_password_spray_investigation,
+                prepare,
                 self.project_root,
                 self.output_root,
             )
@@ -122,6 +135,9 @@ class PreparationScreen(Screen):
                 self.update_controls()
 
     def update_controls(self) -> None:
+        self.query_one("#preparation-exercise", Select).disabled = (
+            self.busy or self.prepared is not None
+        )
         self.query_one("#prepare-case", Button).disabled = (
             self.busy or self.prepared is not None
         )
@@ -156,7 +172,8 @@ class PreparationScreen(Screen):
                 "Starting an investigation",
                 "Start Docker and the existing manager manually, then choose "
                 "Prepare case. The same real-engine workflow is available as "
-                "uv run simlab prepare password-spray.\n\n"
+                "uv run simlab prepare password-spray or "
+                "uv run simlab prepare powershell-triage.\n\n"
                 "Preparation runs off the UI thread, so the terminal remains "
                 "responsive. Duplicate runs and Back are disabled until it "
                 "finishes. Normal quit actions are blocked while preparation "

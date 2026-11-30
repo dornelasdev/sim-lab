@@ -24,16 +24,20 @@ from simlab.assessment import (
     save_assessment,
 )
 from simlab.investigation import (
+    EXERCISE_LABELS,
+    ExerciseId,
     evidence_account,
     evidence_source_ip,
     filter_investigation_evidence,
+    find_case_path,
     parse_investigation_time,
 )
-from simlab.investigation_guidance import WINDOWS_EVENT_NOTES, investigation_context
+from simlab.investigation_guidance import event_notes, investigation_context
 from simlab.wazuh_evaluation import (
     SavedInvestigation,
+    earlier_activity_boundary,
     load_saved_investigation,
-    prepare_password_spray_investigation,
+    prepare_investigation,
 )
 
 _ASSETS = Path(__file__).with_name("dashboard_assets")
@@ -62,21 +66,21 @@ class _DashboardState:
 
     def preparation(self) -> dict:
         with self._prepare_lock:
-            return self._preparation.copy()
+            return {**self._preparation, "exercises": EXERCISE_LABELS}
 
-    def start_preparation(self) -> dict | None:
+    def start_preparation(self, exercise: ExerciseId = "password-spray") -> dict | None:
         with self._prepare_lock:
             if self._worker is not None and self._worker.is_alive():
                 return None
             self._preparation = {"state": "running"}
-            self._worker = Thread(target=self._prepare, daemon=False)
+            self._worker = Thread(target=self._prepare, args=(exercise,), daemon=False)
             self._worker.start()
             return self._preparation.copy()
 
-    def _prepare(self) -> None:
+    def _prepare(self, exercise: ExerciseId) -> None:
         try:
-            prepared = prepare_password_spray_investigation(
-                self.project_root, self.output_root
+            prepared = prepare_investigation(
+                self.project_root, self.output_root, exercise
             )
             investigation = {
                 "case_id": prepared.case.manifest.case_id,
@@ -92,7 +96,7 @@ class _DashboardState:
 
 
 def _load(root: Path, case_id: str, evaluation_id: str) -> SavedInvestigation:
-    case = root / "cases" / "password-spray" / case_id
+    case = find_case_path(root, case_id)
     evaluation = root / "evaluations" / case_id / evaluation_id
     return load_saved_investigation(case, evaluation)
 
@@ -106,6 +110,8 @@ def _summary(investigation: SavedInvestigation) -> dict:
         "case_id": manifest.case_id,
         "evaluation_id": investigation.evaluation_path.name,
         "title": manifest.title,
+        "exercise_id": manifest.exercise_id,
+        "exercise_label": EXERCISE_LABELS[manifest.exercise_id],
         "detected_at": detected_at.astimezone(UTC).isoformat() if detected_at else None,
         "match_count": len(investigation.alerts),
     }
@@ -134,7 +140,7 @@ def _catalog(root: Path) -> dict:
 def _detail(investigation: SavedInvestigation) -> dict:
     case = investigation.case
     evaluated = {
-        result.event_instance_id: window.evidence_started_at
+        result.event_instance_id
         for window in investigation.windows
         for result in window.results
     }
@@ -147,6 +153,8 @@ def _detail(investigation: SavedInvestigation) -> dict:
                 "event_id": item.event.event_id,
                 "record_id": item.event.record_id,
                 "host": item.event.computer,
+                "channel": item.event.channel,
+                "system_process_id": item.event.process_id,
                 "occurred_at": item.event.occurred_at.astimezone(UTC).isoformat(),
                 "account": evidence_account(item),
                 "source_ip": address,
@@ -160,7 +168,9 @@ def _detail(investigation: SavedInvestigation) -> dict:
     alerts = []
     for alert in investigation.alerts:
         sources = {source_by_id[reference] for reference in alert.supporting_event_ids}
-        earlier_than = evaluated[alert.triggering_event_id] - timedelta(microseconds=1)
+        earlier_than = earlier_activity_boundary(investigation, alert) - timedelta(
+            microseconds=1
+        )
         alerts.append(
             {
                 **alert.model_dump(mode="json"),
@@ -180,7 +190,7 @@ def _detail(investigation: SavedInvestigation) -> dict:
         "alerts": alerts,
         "evidence": evidence,
         "context": investigation_context(investigation),
-        "event_notes": WINDOWS_EVENT_NOTES,
+        "event_notes": event_notes(investigation),
         "note_labels": NOTE_LABELS,
         "disposition_labels": DISPOSITION_LABELS,
     }
@@ -304,7 +314,13 @@ class _DashboardHandler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.BAD_REQUEST, {"error": "Expected a JSON object."})
             return
         if self.path == "/api/preparation":
-            result = self.state.start_preparation()
+            exercise = data.get("exercise", "password-spray")
+            if not isinstance(exercise, str) or exercise not in EXERCISE_LABELS:
+                self._json(
+                    HTTPStatus.BAD_REQUEST, {"error": "Choose a valid exercise."}
+                )
+                return
+            result = self.state.start_preparation(exercise)
             if result is None:
                 self._json(
                     HTTPStatus.CONFLICT, {"error": "Preparation is already running."}

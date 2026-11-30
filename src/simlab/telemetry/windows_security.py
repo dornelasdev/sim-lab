@@ -1,7 +1,7 @@
 """Typed Windows Security events and Event XML serialization."""
 
 from datetime import UTC, datetime
-from typing import Literal, Self
+from typing import Self
 from xml.etree import ElementTree
 
 from pydantic import AwareDatetime, Field, model_validator
@@ -13,6 +13,9 @@ EVENT_NAMESPACE = "http://schemas.microsoft.com/win/2004/08/events/event"
 PROVIDER_NAME = "Microsoft-Windows-Security-Auditing"
 PROVIDER_GUID = "{54849625-5478-4994-A5BA-3E3B0328C30D}"
 SECURITY_CHANNEL = "Security"
+POWERSHELL_PROVIDER = "Microsoft-Windows-PowerShell"
+POWERSHELL_PROVIDER_GUID = "{A0C1853B-5C40-4B15-8766-3CF1C58F985A}"
+POWERSHELL_CHANNEL = "Microsoft-Windows-PowerShell/Operational"
 
 
 def _event_field(name: str) -> FieldInfo:
@@ -169,6 +172,36 @@ class Event4776Data(Definition):
     status: str = _event_field("Status")
 
 
+class Event4688Data(Definition):
+    """Windows Security process creation, version 2."""
+
+    subject_user_sid: str = _event_field("SubjectUserSid")
+    subject_user_name: str = _event_field("SubjectUserName")
+    subject_domain_name: str = _event_field("SubjectDomainName")
+    subject_logon_id: str = _event_field("SubjectLogonId")
+    new_process_id: str = _event_field("NewProcessId")
+    new_process_name: str = _event_field("NewProcessName")
+    token_elevation_type: str = _event_field("TokenElevationType")
+    process_id: str = _event_field("ProcessId")
+    command_line: str = _event_field("CommandLine")
+    target_user_sid: str = _event_field("TargetUserSid")
+    target_user_name: str = _event_field("TargetUserName")
+    target_domain_name: str = _event_field("TargetDomainName")
+    target_logon_id: str = _event_field("TargetLogonId")
+    parent_process_name: str = _event_field("ParentProcessName")
+    mandatory_label: str = _event_field("MandatoryLabel")
+
+
+class Event4104Data(Definition):
+    """Windows PowerShell script block logging, version 1."""
+
+    message_number: str = _event_field("MessageNumber")
+    message_total: str = _event_field("MessageTotal")
+    script_block_text: str = _event_field("ScriptBlockText")
+    script_block_id: str = _event_field("ScriptBlockId")
+    path: str = _event_field("Path")
+
+
 WindowsEventData = (
     Event4624Data
     | Event4625Data
@@ -176,6 +209,8 @@ WindowsEventData = (
     | Event4769Data
     | Event4771Data
     | Event4776Data
+    | Event4688Data
+    | Event4104Data
 )
 
 
@@ -189,10 +224,13 @@ class WindowsEventMetadata(Definition):
     opcode: int = Field(ge=0)
     keywords: str
     payload_type: type[Definition]
+    provider_name: str = PROVIDER_NAME
+    provider_guid: str = PROVIDER_GUID
+    channel: str = SECURITY_CHANNEL
 
 
 class WindowsSecurityEventProfile(Definition):
-    """A versioned collection of Windows Security event schemas."""
+    """A versioned collection of Windows event schemas."""
 
     id: Identifier
     schemas: dict[int, WindowsEventMetadata]
@@ -258,18 +296,45 @@ WINDOWS_SECURITY_2025_01 = WindowsSecurityEventProfile(
     },
 )
 
+WINDOWS_ENDPOINT_2025_01 = WindowsSecurityEventProfile(
+    id="windows-endpoint-2025-01",
+    schemas={
+        4688: WindowsEventMetadata(
+            event_id=4688,
+            version=2,
+            level=0,
+            task=13312,
+            opcode=0,
+            keywords="0x8020000000000000",
+            payload_type=Event4688Data,
+        ),
+        4104: WindowsEventMetadata(
+            event_id=4104,
+            version=1,
+            level=5,
+            task=2,
+            opcode=15,
+            keywords="0x0",
+            payload_type=Event4104Data,
+            provider_name=POWERSHELL_PROVIDER,
+            provider_guid=POWERSHELL_PROVIDER_GUID,
+            channel=POWERSHELL_CHANNEL,
+        ),
+    },
+)
 WINDOWS_SECURITY_PROFILES = {
-    WINDOWS_SECURITY_2025_01.id: WINDOWS_SECURITY_2025_01,
+    profile.id: profile
+    for profile in (WINDOWS_SECURITY_2025_01, WINDOWS_ENDPOINT_2025_01)
 }
 
 
 class WindowsSecurityEvent(Definition):
-    """A typed Windows Security event ready for output serialization."""
+    """An audit or endpoint event, validated against its Windows event profile."""
 
     profile_id: Identifier
-    provider_name: Literal["Microsoft-Windows-Security-Auditing"] = PROVIDER_NAME
-    provider_guid: Literal["{54849625-5478-4994-A5BA-3E3B0328C30D}"] = PROVIDER_GUID
-    channel: Literal["Security"] = SECURITY_CHANNEL
+    provider_name: str = PROVIDER_NAME
+    provider_guid: str = PROVIDER_GUID
+    channel: str = SECURITY_CHANNEL
     event_id: int
     version: int = Field(ge=0)
     level: int = Field(ge=0)
@@ -299,6 +364,9 @@ class WindowsSecurityEvent(Definition):
             )
 
         envelope_values = {
+            "provider_name": self.provider_name,
+            "provider_guid": self.provider_guid,
+            "channel": self.channel,
             "version": self.version,
             "level": self.level,
             "task": self.task,
@@ -342,6 +410,9 @@ def create_windows_security_event(
 
     return WindowsSecurityEvent(
         profile_id=profile_id,
+        provider_name=metadata.provider_name,
+        provider_guid=metadata.provider_guid,
+        channel=metadata.channel,
         event_id=event_id,
         version=metadata.version,
         level=metadata.level,

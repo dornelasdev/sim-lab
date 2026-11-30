@@ -181,6 +181,7 @@ def render_assessment_report(
     """Render analyst reasoning plus traceable Windows and Wazuh context."""
 
     manifest = investigation.case.manifest
+    powershell = manifest.exercise_id == "powershell-triage"
     lines = [
         f"# Analyst assessment: {manifest.title}",
         "",
@@ -206,7 +207,9 @@ def render_assessment_report(
             "any relationship between them is analyst reasoning.",
             f"Supplied event times: {manifest.evidence_started_at.isoformat()} "
             f"to {manifest.evidence_ended_at.isoformat()}.",
-            "Correlation used manager processing time, not original event time.",
+            "Detection time records Wazuh processing; evidence time is simulated."
+            if powershell
+            else "Correlation used manager processing time, not original event time.",
             "",
         )
     )
@@ -226,7 +229,12 @@ def render_assessment_report(
     lines.extend(f"- {limitation}" for limitation in manifest.limitations)
     lines.extend(
         (
-            "- Successful Kerberos context was not evaluated by the failure adapter.",
+            "- Script block context is available separately from the 4688 match."
+            if powershell
+            else (
+                "- Successful Kerberos context was not evaluated by the failure "
+                "adapter."
+            ),
             "- Inventory-derived addresses are context, not direct IP observations.",
             "",
             "## Selected evidence",

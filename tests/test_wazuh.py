@@ -72,6 +72,8 @@ def test_manager_is_exactly_pinned_and_mounts_custom_rules() -> None:
         "/var/ossec/ruleset/rules/0575-win-base_rules.xml:ro",
         "./rules/simlab_password_spray.xml:"
         "/var/ossec/etc/rules/simlab_password_spray.xml:ro",
+        "./rules/simlab_powershell_triage.xml:"
+        "/var/ossec/etc/rules/simlab_powershell_triage.xml:ro",
     ]
 
 

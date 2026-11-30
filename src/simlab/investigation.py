@@ -1,5 +1,6 @@
 """Prepare the first investigation's evidence independently of its interface."""
 
+import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -25,9 +26,14 @@ from simlab.telemetry.authentication import (
     EventFieldProvenance,
     generate_authentication_telemetry,
 )
-from simlab.telemetry.windows_security import WindowsSecurityEvent
+from simlab.telemetry.windows_security import Event4688Data, WindowsSecurityEvent
 
 _CASE_NAMESPACE = UUID("5a40ba31-b510-5594-9e0f-5a16c267a88f")
+ExerciseId = Literal["password-spray", "powershell-triage"]
+EXERCISE_LABELS: dict[ExerciseId, str] = {
+    "password-spray": "Password spray",
+    "powershell-triage": "PowerShell triage",
+}
 
 
 class InvestigationEvidence(Definition):
@@ -44,7 +50,7 @@ class InvestigationCaseManifest(Definition):
 
     schema_version: Literal[1] = 1
     case_id: Identifier
-    exercise_id: Literal["password-spray"] = "password-spray"
+    exercise_id: ExerciseId = "password-spray"
     title: str = "Suspected multi-account authentication attack"
     environment_id: Identifier
     event_count: int = Field(gt=0)
@@ -125,20 +131,42 @@ def prepare_password_spray_evidence(
             }
         )
 
+    return save_case_evidence(
+        output_root,
+        "password-spray",
+        "Suspected multi-account authentication attack",
+        environment,
+        evidence,
+        author_context,
+        (
+            "Evidence represents selected modeled activity, not complete host logs.",
+            "Later authentication and source process activity are unavailable.",
+            "Account names do not establish the human operator or password reuse.",
+        ),
+    )
+
+
+def save_case_evidence(
+    output_root: str | Path,
+    exercise_id: ExerciseId,
+    title: str,
+    environment: CorporateEnvironment,
+    evidence: list[InvestigationEvidence],
+    author_context: list[dict[str, str]],
+    limitations: tuple[str, ...],
+) -> InvestigationCase:
+    """Persist the exact case evidence, its inventory, and separate author context."""
+
     metadata = {
         "schema_version": 1,
-        "exercise_id": "password-spray",
-        "title": "Suspected multi-account authentication attack",
+        "exercise_id": exercise_id,
+        "title": title,
         "environment_id": environment.id,
         "event_count": len(evidence),
         "evidence_started_at": evidence[0].event.occurred_at,
         "evidence_ended_at": evidence[-1].event.occurred_at,
         "coverage_basis": "modeled_activity_only_not_complete_host_audit_capture",
-        "limitations": (
-            "Evidence represents selected modeled activity, not complete host logs.",
-            "Later authentication and source process activity are unavailable.",
-            "Account names do not establish the human operator or password reuse.",
-        ),
+        "limitations": limitations,
     }
     content = {
         "events.jsonl": b"".join(canonical_json(item) + b"\n" for item in evidence),
@@ -148,9 +176,21 @@ def prepare_password_spray_evidence(
     case_id = content_address("case", metadata, content)
     manifest = InvestigationCaseManifest(case_id=case_id, **metadata)
     files = {"manifest.json": pretty_json(manifest), **content}
-    path = Path(output_root).resolve() / "cases" / "password-spray" / case_id
+    path = Path(output_root).resolve() / "cases" / exercise_id / case_id
     write_verified_directory(path, {**files, "SHA256SUMS": sha256sums(files)})
     return InvestigationCase(path, manifest, environment, tuple(evidence))
+
+
+def find_case_path(output_root: Path, case_id: str) -> Path:
+    """Resolve an evaluation's case across the supported exercise directories."""
+
+    if re.fullmatch(r"case-[a-f0-9]{64}", case_id) is None:
+        raise ValueError("Invalid case identifier.")
+    for exercise in EXERCISE_LABELS:
+        path = output_root / "cases" / exercise / case_id
+        if (path / "manifest.json").is_file():
+            return path
+    raise FileNotFoundError(f"No saved case for {case_id}.")
 
 
 def failure_evaluation_windows(
@@ -232,7 +272,13 @@ def load_investigation_case(path: str | Path) -> InvestigationCase:
 def evidence_account(item: InvestigationEvidence) -> str:
     """Normalize the account for filtering while preserving the raw event elsewhere."""
 
-    return item.event.data.target_user_name.split("@", 1)[0]
+    data = item.event.data
+    account = (
+        data.subject_user_name
+        if isinstance(data, Event4688Data)
+        else getattr(data, "target_user_name", "")
+    )
+    return account.split("@", 1)[0]
 
 
 def evidence_source_ip(

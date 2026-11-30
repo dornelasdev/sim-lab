@@ -9,6 +9,8 @@ from pathlib import Path
 def build_parser() -> argparse.ArgumentParser:
     """Expose only the active investigation commands."""
 
+    from simlab.investigation import EXERCISE_LABELS
+
     parser = argparse.ArgumentParser(prog="simlab")
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -31,7 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
         "prepare",
         help="Prepare one investigation and collect actual Wazuh rule-test results.",
     )
-    prepare.add_argument("exercise", choices=("password-spray",))
+    prepare.add_argument("exercise", choices=tuple(EXERCISE_LABELS))
     prepare.add_argument("--project-root", default=Path.cwd(), type=Path)
     prepare.add_argument("--output-root", type=Path)
     prepare.set_defaults(handler=_prepare_investigation)
@@ -65,15 +67,18 @@ def _run_web(arguments: argparse.Namespace) -> int:
 
 
 def _prepare_investigation(arguments: argparse.Namespace) -> int:
-    from simlab.wazuh_evaluation import prepare_password_spray_investigation
+    from simlab.wazuh_evaluation import prepare_investigation
 
     output_root = arguments.output_root or arguments.project_root / "outputs"
-    prepared = prepare_password_spray_investigation(arguments.project_root, output_root)
+    prepared = prepare_investigation(
+        arguments.project_root, output_root, arguments.exercise
+    )
     print(f"Case evidence: {prepared.case.path}")
     print(f"Wazuh evaluation: {prepared.evaluation_path}")
     print(
         f"Evidence: {prepared.case.manifest.event_count} events; "
-        f"Wazuh spray rule-test matches: {len(prepared.alerts)}"
+        f"Wazuh {'spray ' if arguments.exercise == 'password-spray' else ''}"
+        f"rule-test matches: {len(prepared.alerts)}"
     )
     return 0
 

@@ -54,12 +54,13 @@ class AuditOutcome(StrEnum):
 
 
 class AuditCategory(StrEnum):
-    """Authentication-related Windows advanced audit categories."""
+    """Windows advanced audit categories used by exercises."""
 
     LOGON = "logon"
     CREDENTIAL_VALIDATION = "credential_validation"
     KERBEROS_AUTHENTICATION_SERVICE = "kerberos_authentication_service"
     KERBEROS_SERVICE_TICKET_OPERATIONS = "kerberos_service_ticket_operations"
+    PROCESS_CREATION = "process_creation"
 
 
 class AuditSetting(Definition):

@@ -43,11 +43,49 @@ WINDOWS_EVENT_NOTES = (
     "Links and a compact table: docs/windows-event-reference.md."
 )
 
+POWERSHELL_EVENT_NOTES = (
+    "Windows endpoint event IDs\n"
+    "4688 records a new process in the Security log. Check NewProcessName, "
+    "ParentProcessName, SubjectUserName, and the command line when available.\n"
+    "4104 records the script block PowerShell processed. Check ScriptBlockText "
+    "and Path in the PowerShell Operational log. The record alone does not show "
+    "that the script completed or that every statement ran.\n\n"
+    "Compare NewProcessId in 4688 (hexadecimal) with the System process ID "
+    "in 4104 (decimal). Confirm host and nearby timestamps as well, since "
+    "Windows can reuse process IDs."
+)
+
+
+def event_notes(investigation: SavedInvestigation | None) -> str:
+    if investigation and investigation.case.manifest.exercise_id == "powershell-triage":
+        return POWERSHELL_EVENT_NOTES
+    return WINDOWS_EVENT_NOTES
+
 
 def investigation_context(investigation: SavedInvestigation) -> str:
     """Explain supplied inventory and investigation boundaries without a verdict."""
 
     environment = investigation.case.environment
+    if investigation.case.manifest.exercise_id == "powershell-triage":
+        return "\n".join(
+            (
+                "Analyst brief — Windows workstation triage",
+                "",
+                "A process creation match on WS01 needs review. Compare the "
+                "two PowerShell launches and check which parent and script "
+                "the supplied events support.",
+                "",
+                "Earlier activity shows what happened before the matched launch. "
+                "Script blocks focuses on the 4104 records. Use All events "
+                "to compare both channels on the same timeline.",
+                "",
+                "Record what you can establish from host, time, process IDs, "
+                "and script text. Think about what would establish how the "
+                "script arrived and whether the activity was authorized.",
+                "",
+                *investigation.case.manifest.limitations,
+            )
+        )
     roles = {
         HostRole.DOMAIN_CONTROLLER: "domain controller / domain authentication",
         HostRole.WORKSTATION: "Windows workstation",

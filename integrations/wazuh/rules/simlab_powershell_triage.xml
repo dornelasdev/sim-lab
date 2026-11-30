@@ -1,0 +1,15 @@
+<!-- Refine Wazuh's stock 4688 process creation rule in the isolated lab. -->
+<group name="simlab,windows,process_creation,">
+  <rule id="100119" level="1">
+    <if_sid>67027</if_sid>
+    <field name="win.system.eventID">^4688$</field>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)(?:^|[\\/])powershell\.exe$</field>
+    <description>SimLab: Windows PowerShell process creation</description>
+    <options>no_log</options>
+  </rule>
+  <rule id="100120" level="8">
+    <if_sid>100119</if_sid>
+    <field name="win.eventdata.parentProcessName" type="pcre2">(?i)(?:^|[\\/])winword\.exe$</field>
+    <description>SimLab: Microsoft Word launched Windows PowerShell on $(win.system.computer)</description>
+  </rule>
+</group>

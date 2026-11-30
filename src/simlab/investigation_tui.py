@@ -36,14 +36,20 @@ from simlab.assessment import (
     save_assessment,
 )
 from simlab.investigation import (
+    EXERCISE_LABELS,
     InvestigationEvidence,
     evidence_account,
     evidence_source_ip,
     filter_investigation_evidence,
+    find_case_path,
     parse_investigation_time,
 )
-from simlab.investigation_guidance import WINDOWS_EVENT_NOTES, investigation_context
-from simlab.wazuh_evaluation import SavedInvestigation, load_saved_investigation
+from simlab.investigation_guidance import event_notes, investigation_context
+from simlab.wazuh_evaluation import (
+    SavedInvestigation,
+    earlier_activity_boundary,
+    load_saved_investigation,
+)
 
 
 class AssessmentExitScreen(ModalScreen[bool]):
@@ -304,8 +310,8 @@ class InvestigationScreen(Screen):
                         yield Static("", id="assessment-draft-status", markup=False)
                         with VerticalScroll(id="assessment-form", classes="panel"):
                             yield Static(
-                                "Assess the whole case, including both independent "
-                                "matches. Record your reasoning, not the "
+                                "Assess the whole case and its supplied "
+                                "evidence. Record your reasoning, not the "
                                 "scenario-author answer. All fields and at least "
                                 "one selected evidence event are required.",
                                 classes="assessment-guidance",
@@ -388,17 +394,14 @@ class InvestigationScreen(Screen):
             try:
                 manifest = json.loads(manifest_path.read_text())
                 evaluation = manifest_path.parent
-                case = (
-                    self.output_root / "cases" / "password-spray" / manifest["case_id"]
-                )
-                if not (case / "manifest.json").is_file():
-                    continue
+                case = find_case_path(self.output_root, manifest["case_id"])
+                exercise_label = EXERCISE_LABELS[case.parent.name]
                 alerts = json.loads((evaluation / "alerts.json").read_text())
                 detected = max(
                     datetime.fromisoformat(alert["detected_at"]) for alert in alerts
                 )
                 label = (
-                    f"Password spray · {detected.astimezone(UTC):%Y-%m-%d %H:%M:%S} "
+                    f"{exercise_label} · {detected.astimezone(UTC):%Y-%m-%d %H:%M:%S} "
                     "UTC "
                     f"· {evaluation.name.removeprefix('evaluation-')[:8]}"
                 )
@@ -420,7 +423,7 @@ class InvestigationScreen(Screen):
             f"{len(options)} saved evaluation(s). Integrity is checked when opened."
             if options
             else "No prepared investigations found. "
-            "Run: uv run simlab prepare password-spray"
+            "Choose Start investigation on the main menu."
         )
         if skipped:
             message += f" {skipped} unreadable evaluation(s) skipped."
@@ -516,6 +519,7 @@ class InvestigationScreen(Screen):
             return
         loaded = self.investigation
         alert = loaded.alerts[self.alert_index]
+        powershell = loaded.case.manifest.exercise_id == "powershell-triage"
         self.query_one(
             "#case-alert-scroll"
         ).border_subtitle = f"Match {self.alert_index + 1} of {len(loaded.alerts)}"
@@ -531,8 +535,11 @@ class InvestigationScreen(Screen):
         self.query_one("#case-pivot-earlier", Button).disabled = not any(
             item.event.occurred_at < window_start for item in loaded.case.evidence
         )
-        self.query_one("#case-pivot-success", Button).disabled = not any(
-            item.event.event_id == 4624 for item in loaded.case.evidence
+        event_pivot = self.query_one("#case-pivot-success", Button)
+        event_pivot.label = "Script blocks" if powershell else "Successful logons"
+        event_pivot.disabled = not any(
+            item.event.event_id == (4104 if powershell else 4624)
+            for item in loaded.case.evidence
         )
         self.query_one("#case-alert-details", Static).update(
             self.titled_text(
@@ -555,7 +562,10 @@ class InvestigationScreen(Screen):
                         f"Supporting records: {len(records)} | MITRE ATT&CK: "
                         f"{', '.join(alert.mitre_attack_ids)}",
                         "",
-                        "The match supports investigation; password reuse, "
+                        "Review the process ancestry and script block before "
+                        "deciding what requires follow-up."
+                        if powershell
+                        else "The match supports investigation; password reuse, "
                         "operator identity, "
                         "and account compromise are not established by these events.",
                         "This is saved output from Wazuh rule testing, "
@@ -577,12 +587,7 @@ class InvestigationScreen(Screen):
         self.query_one("#case-event-table", DataTable).focus()
 
     def active_window_start(self, loaded: SavedInvestigation) -> datetime:
-        trigger = loaded.alerts[self.alert_index].triggering_event_id
-        return next(
-            window.evidence_started_at
-            for window in loaded.windows
-            if any(result.event_instance_id == trigger for result in window.results)
-        )
+        return earlier_activity_boundary(loaded, loaded.alerts[self.alert_index])
 
     @on(Button.Pressed, "#case-pivot-source")
     @on(Button.Pressed, "#case-pivot-earlier")
@@ -613,7 +618,11 @@ class InvestigationScreen(Screen):
                 before = self.active_window_start(loaded) - timedelta(microseconds=1)
                 self.query_one("#case-to", Input).value = before.isoformat()
             else:
-                self.query_one("#case-event-id", Select).value = "4624"
+                self.query_one("#case-event-id", Select).value = (
+                    "4104"
+                    if loaded.case.manifest.exercise_id == "powershell-triage"
+                    else "4624"
+                )
         self.query_one("#case-tabs", TabbedContent).active = "case-evidence-pane"
         self.apply_filters()
         self.query_one("#case-event-table", DataTable).focus()
@@ -623,7 +632,7 @@ class InvestigationScreen(Screen):
         from simlab.tui import GuideScreen
 
         self.app.push_screen(
-            GuideScreen("Windows event-ID reference", WINDOWS_EVENT_NOTES)
+            GuideScreen("Windows event-ID reference", event_notes(self.investigation))
         )
 
     @on(Button.Pressed, "#case-apply")
@@ -696,9 +705,13 @@ class InvestigationScreen(Screen):
                     ),
                     item.host_id,
                     str(item.event.event_id),
-                    evidence_account(item),
+                    evidence_account(item) or "—",
                     source + ("*" if derived else ""),
-                    getattr(payload, "status", "0x0"),
+                    getattr(
+                        payload,
+                        "status",
+                        "—" if item.event.event_id in {4104, 4688} else "0x0",
+                    ),
                     key=item.event_instance_id,
                 )
             if evidence:
@@ -796,6 +809,10 @@ class InvestigationScreen(Screen):
                     f"| level {rule.get('level', '-')}"
                 )
         lines.extend(("", "Windows fields and simulation value origins"))
+        if item.event.event_id in {4104, 4688}:
+            lines.append(f"Channel: {item.event.channel} [documented]")
+        if item.event.event_id == 4104:
+            lines.append(f"System process ID: {item.event.process_id} [synthetic]")
         for name, value in payload.items():
             origin = next(
                 (
@@ -1055,7 +1072,7 @@ class InvestigationScreen(Screen):
                     "workstation names; an asterisk marks those derived addresses.\n\n"
                     "Evidence limits\nNo results outside the supplied range means "
                     "unavailable evidence, not proof that nothing happened. "
-                    "Kerberos context has not been evaluated by the Wazuh adapter. "
+                    "Records marked context only were outside Wazuh evaluation. "
                     "Scenario-author answers are not shown.\n\n"
                     "Selection\nSelect records to support your assessment. "
                     "Filters and the active match do not change that set. "
@@ -1088,7 +1105,7 @@ class InvestigationScreen(Screen):
                     "Recommended next steps are practice escalation/collection "
                     "notes, not actions performed on a SIEM or endpoint. View saved "
                     "report shows the last saved snapshot, not the current draft.\n\n"
-                    + WINDOWS_EVENT_NOTES
+                    + event_notes(self.investigation)
                 ),
             )
         )

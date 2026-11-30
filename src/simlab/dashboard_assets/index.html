@@ -30,7 +30,7 @@
       <section class="empty-state" id="notice" role="status">Loading saved investigations…</section>
       <article id="investigation" hidden aria-labelledby="case-title">
         <header class="case-heading">
-          <div class="case-label"><span class="signal-mark" aria-hidden="true">!</span><span>Authentication investigation</span></div>
+          <div class="case-label"><span class="signal-mark" aria-hidden="true">!</span><span id="exercise-label"></span></div>
           <h1 id="case-title"></h1>
           <p id="case-subtitle" class="muted"></p>
         </header>
@@ -140,15 +140,18 @@
   </main>
   <dialog id="preparation-dialog" aria-labelledby="preparation-title">
     <div class="dialog-heading">
-      <h2 id="preparation-title">Prepare password-spray investigation</h2>
+      <h2 id="preparation-title">Prepare investigation</h2>
       <form method="dialog"><button class="button quiet">Close</button></form>
     </div>
     <div class="dialog-body">
       <p class="muted">Start Docker and the local Wazuh manager before preparation.</p>
       <pre class="command">docker compose -f integrations/wazuh/compose.yaml up -d</pre>
+      <div class="field-grid">
+        <label>Exercise<select id="preparation-exercise" disabled></select></label>
+      </div>
       <p class="inline-status small" id="preparation-status" role="status"></p>
       <div class="form-actions">
-        <button class="button primary-button" id="start-preparation" type="button">Prepare case</button>
+        <button class="button primary-button" id="start-preparation" type="button" disabled>Prepare case</button>
         <button class="button" id="open-prepared" type="button" hidden>Open investigation</button>
       </div>
     </div>

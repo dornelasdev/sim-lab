@@ -1,8 +1,9 @@
-"""Actual Wazuh rule-test results for the first prepared investigation."""
+"""Actual Wazuh rule-test results for prepared investigations."""
 
 import json
 import subprocess
 from dataclasses import dataclass
+from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 from typing import Any, Literal
@@ -11,12 +12,15 @@ from pydantic import AwareDatetime, Field
 
 from simlab.definition import Definition, Identifier
 from simlab.investigation import (
+    ExerciseId,
     InvestigationCase,
     InvestigationEvidence,
+    evidence_account,
     failure_evaluation_windows,
     load_investigation_case,
     prepare_password_spray_evidence,
 )
+from simlab.powershell import prepare_powershell_evidence
 from simlab.storage import (
     canonical_json,
     content_address,
@@ -92,6 +96,23 @@ class SavedInvestigation:
     manager_version: str
 
 
+def earlier_activity_boundary(
+    investigation: SavedInvestigation, alert: InvestigationAlert
+) -> datetime:
+    """Use the spray window start or the endpoint alert's own event time."""
+
+    if investigation.case.manifest.exercise_id == "powershell-triage":
+        return alert.evidence_started_at
+    return next(
+        window.evidence_started_at
+        for window in investigation.windows
+        if any(
+            result.event_instance_id == alert.triggering_event_id
+            for result in window.results
+        )
+    )
+
+
 def load_saved_investigation(
     case_path: str | Path, evaluation_path: str | Path
 ) -> SavedInvestigation:
@@ -140,7 +161,7 @@ def load_saved_investigation(
         InvestigationAlert.model_validate(item)
         for item in json.loads(files["alerts.json"])
     )
-    evidence_windows = failure_evaluation_windows(case)
+    evidence_windows = _evaluation_windows(case)
     if len(windows) != len(evidence_windows):
         raise ValueError("evaluation window count does not match the case")
     reconstructed = []
@@ -178,12 +199,44 @@ def prepare_password_spray_investigation(
 ) -> PreparedInvestigation:
     """Prepare evidence, evaluate actual Wazuh rules, and save exact results."""
 
+    return prepare_investigation(project_root, output_root, "password-spray")
+
+
+def prepare_powershell_investigation(
+    project_root: str | Path,
+    output_root: str | Path,
+) -> PreparedInvestigation:
+    """Prepare the PowerShell case and collect the actual engine result."""
+
+    return prepare_investigation(project_root, output_root, "powershell-triage")
+
+
+def _evaluation_windows(
+    case: InvestigationCase,
+) -> tuple[tuple[InvestigationEvidence, ...], ...]:
+    if case.manifest.exercise_id == "powershell-triage":
+        return (tuple(item for item in case.evidence if item.event.event_id == 4688),)
+    return failure_evaluation_windows(case)
+
+
+def prepare_investigation(
+    project_root: str | Path,
+    output_root: str | Path,
+    exercise_id: ExerciseId,
+) -> PreparedInvestigation:
+    """Generate an exercise, submit its eligible records, and save Wazuh output."""
+
     root = Path(project_root).resolve()
-    case = prepare_password_spray_evidence(root, output_root)
+    if exercise_id == "powershell-triage":
+        case = prepare_powershell_evidence(root, output_root)
+        rules = "simlab_powershell_triage.xml"
+    elif exercise_id == "password-spray":
+        case = prepare_password_spray_evidence(root, output_root)
+        rules = "simlab_password_spray.xml"
+    else:
+        raise ValueError(f"Unknown exercise {exercise_id!r}.")
     runtime_files = {
-        "/var/ossec/etc/rules/simlab_password_spray.xml": (
-            root / "integrations/wazuh/rules/simlab_password_spray.xml"
-        ),
+        f"/var/ossec/etc/rules/{rules}": root / "integrations/wazuh/rules" / rules,
         "/var/ossec/ruleset/rules/0575-win-base_rules.xml": (
             root / "integrations/wazuh/ruleset/0575-win-base_rules.xml"
         ),
@@ -195,7 +248,7 @@ def prepare_password_spray_investigation(
     }
     windows = []
     alerts = []
-    for index, evidence in enumerate(failure_evaluation_windows(case), start=1):
+    for index, evidence in enumerate(_evaluation_windows(case), start=1):
         results = _evaluate_window(root, evidence, runtime_sha256, bridge_code)
         windows.append(
             WazuhEvaluationWindow(
@@ -207,17 +260,42 @@ def prepare_password_spray_investigation(
         )
         alerts.extend(_alerts_from_results(evidence, results))
 
-    # Fail visibly if actual engine behavior differs from the agreed case.
-    if len(windows) != 2:
-        raise ValueError("the first case requires two isolated failure windows")
-    earlier_ids = {item.event_instance_id for item in windows[0].results}
-    if any(alert.triggering_event_id in earlier_ids for alert in alerts):
-        raise ValueError(
-            "earlier single-account failures unexpectedly produced an alert"
+    if exercise_id == "powershell-triage":
+        if (
+            len(alerts) != 1
+            or alerts[0].rule_id != "100120"
+            or alerts[0].triggering_event_id != windows[0].results[-1].event_instance_id
+        ):
+            raise ValueError(
+                "Wazuh did not return the expected single PowerShell match"
+            )
+        replay_strategy = "process_creation_rule_test"
+        limitations = (
+            "Rule-test results are not persisted Wazuh dashboard alerts.",
+            "Only the two 4688 process creation records were evaluated.",
+            "Join 4104 context by host, PID, and event time during investigation.",
         )
-    if {alert.rule_id for alert in alerts} != {"100101", "100111"}:
-        raise ValueError("Wazuh did not produce both expected spray rule-test matches")
+    else:
+        if len(windows) != 2:
+            raise ValueError("the first case requires two isolated failure windows")
+        earlier_ids = {item.event_instance_id for item in windows[0].results}
+        if any(alert.triggering_event_id in earlier_ids for alert in alerts):
+            raise ValueError(
+                "earlier single-account failures unexpectedly produced an alert"
+            )
+        if {alert.rule_id for alert in alerts} != {"100101", "100111"}:
+            raise ValueError(
+                "Wazuh did not produce both expected spray rule-test matches"
+            )
+        replay_strategy = "isolated_historical_windows_compressed_within_60s"
+        limitations = (
+            "Rule-test results are not persisted Wazuh dashboard alerts.",
+            "Each historical failure sequence has independent correlation state.",
+            "Within-window events are compressed; original spacing is not replayed.",
+            "The three Kerberos context events are not evaluated by this adapter.",
+        )
 
+    evaluated_count = sum(len(window.results) for window in windows)
     metadata = {
         "schema_version": 1,
         "case_id": case.manifest.case_id,
@@ -225,21 +303,16 @@ def prepare_password_spray_investigation(
         "processing_mode": "rule_test",
         "manager_version": WAZUH_MANAGER_VERSION,
         "correlation_time_basis": "manager_ingestion_time",
-        "replay_strategy": "isolated_historical_windows_compressed_within_60s",
+        "replay_strategy": replay_strategy,
         "runtime_file_sha256": runtime_sha256,
         "bridge_sha256": sha256(bridge_code.encode()).hexdigest(),
         "case_manifest_sha256": sha256(
             (case.path / "manifest.json").read_bytes()
         ).hexdigest(),
-        "evaluated_event_count": sum(len(window.results) for window in windows),
-        "context_only_event_count": 3,
+        "evaluated_event_count": evaluated_count,
+        "context_only_event_count": len(case.evidence) - evaluated_count,
         "alert_count": len(alerts),
-        "limitations": (
-            "Rule-test results are not persisted Wazuh dashboard alerts.",
-            "Each historical failure sequence has independent correlation state.",
-            "Within-window events are compressed; original spacing is not replayed.",
-            "The three Kerberos context events are not evaluated by this adapter.",
-        ),
+        "limitations": limitations,
     }
     content = {
         "results.json": pretty_json(windows),
@@ -359,8 +432,7 @@ def _alerts_from_results(
         records = sorted(supporting.values(), key=lambda item: item.event.occurred_at)
         if (
             str(rule["id"]) in {"100101", "100111"}
-            and len({item.event.data.target_user_name.casefold() for item in records})
-            < 3
+            and len({evidence_account(item).casefold() for item in records}) < 3
         ):
             raise ValueError(
                 "Wazuh spray match lacks three-account correlation evidence"

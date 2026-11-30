@@ -32,6 +32,11 @@ Work through **Alert → Evidence → Context → Assessment**:
 - Use inventory context and Windows event-ID notes to guide investigative pivots.
 - Select evidence and save your reasoning as a separate assessment and report.
 
+Choose **PowerShell triage** for a workstation investigation on `WS01`. It
+contains two process creations and two corresponding script block records.
+Wazuh evaluates the process records, and you can pivot to **Script blocks**
+in Context to investigate the match. See the [PowerShell exercise](docs/powershell-triage.md).
+
 Choose **Open prepared investigation** to resume without preparing again.
 Saved evidence and engine results are read-only. Reopening the same evaluation
 restores its latest saved assessment; changed saves retain earlier snapshots.
@@ -40,6 +45,7 @@ For command-line preparation:
 
 ```bash
 uv run simlab prepare password-spray
+uv run simlab prepare powershell-triage
 ```
 
 Docker startup/shutdown stays manual. When finished evaluating:
@@ -65,8 +71,9 @@ assessment** saves your disposition, notes, and selected evidence to the same
 verified report format used by the TUI. Reopening that evaluation restores the
 latest saved assessment. The dashboard prompts before discarding edits.
 
-**Prepare investigation** collects a new Wazuh evaluation after you start the
-local manager. Saved investigations and reports open with Docker stopped.
+**Prepare investigation** lets you select an exercise and collects a new Wazuh
+evaluation after you start the local manager. Saved investigations and reports
+open with Docker stopped.
 Use `--output-root` for another saved output directory or `--port` to change the
 loopback port. Press Ctrl+C to stop the server.
 
@@ -76,11 +83,10 @@ Windows events are simulated, not captured endpoint evidence. Values are
 classified as documented, derived, synthetic, or unavailable. Host audit policies
 are lab monitoring profiles, not Windows defaults.
 
-Wazuh results come from its real rule-test engine, not persisted dashboard
-alerts. Only the 12 NTLM failure records are evaluated; the three successful
-Kerberos/logon records remain context. The test-only JSON decoder adaptation is
-not suitable for live Windows-agent ingestion. There is no local-detector
-fallback when evaluation fails.
+Wazuh results come from rule testing. Password spray evaluates the 12 NTLM
+failures and supplies Kerberos and logon records as context. PowerShell triage
+evaluates the two process creation records and supplies script blocks as
+context. The JSON decoder adaptation is for isolated rule testing.
 
 Saved recommendations do not create real tickets or perform endpoint response.
 Unavailable evidence is explicit; the exercise does not supply a verified
@@ -90,7 +96,7 @@ normal-activity baseline or prove compromise.
 
 ```text
 environments/   Lab inventory and audit policies
-routes/         Authentication inputs used by the first case
+routes/         Authentication and endpoint exercise inputs
 src/simlab/     Case preparation, Wazuh evaluation, investigation UI, reports
 integrations/   Pinned Wazuh manager, rules, and evaluation bridge
 docs/           Investigation walkthrough, event reference, and rework scope
@@ -98,7 +104,7 @@ tests/          Behavior, integrity, UI, and fidelity checks
 outputs/        Saved cases, evaluations, and reports (Git-ignored)
 ```
 
-The active CLI exposes `tui`, `web`, and `prepare password-spray`.
+The active CLI exposes `tui`, `web`, and `prepare` for both exercises.
 Failed-Kerberos generator coverage remains under `tests/fixtures/`; it is not
 another selectable investigation.
 

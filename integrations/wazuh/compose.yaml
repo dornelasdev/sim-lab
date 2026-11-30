@@ -6,3 +6,4 @@ services:
     volumes:
       - ./ruleset/0575-win-base_rules.xml:/var/ossec/ruleset/rules/0575-win-base_rules.xml:ro
       - ./rules/simlab_password_spray.xml:/var/ossec/etc/rules/simlab_password_spray.xml:ro
+      - ./rules/simlab_powershell_triage.xml:/var/ossec/etc/rules/simlab_powershell_triage.xml:ro

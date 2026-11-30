@@ -16,7 +16,7 @@ PreparationScreen {
     padding: 1 2;
 }
 
-#preparation-brief, #preparation-runtime, #preparation-status {
+#preparation-exercise, #preparation-brief, #preparation-runtime, #preparation-status {
     height: auto;
     margin-bottom: 1;
 }

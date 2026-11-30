@@ -1,0 +1,18 @@
+host_id: ws01
+identity_id: alice
+start_at: "2026-09-14T10:20:00Z"
+launches:
+  - id: clock-check
+    offset_seconds: 0
+    process_id: 5720
+    parent_process_id: 2888
+    parent_image: 'C:\Windows\explorer.exe'
+    script_path: 'C:\Corp\IT\ClockCheck.ps1'
+    script_block: Get-Date
+  - id: document-review
+    offset_seconds: 30
+    process_id: 5824
+    parent_process_id: 4140
+    parent_image: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE'
+    script_path: 'C:\Users\alice\Downloads\Review.ps1'
+    script_block: "Write-Output 'Document review exercise'"

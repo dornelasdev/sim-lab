@@ -51,7 +51,7 @@ SIMLAB_THEME = Theme(
 
 WELCOME_GUIDE = (
     "Start investigation\n"
-    "Prepare the first exercise with the existing running Wazuh manager, then "
+    "Prepare an exercise with the existing running Wazuh manager, then "
     "open that exact saved result. Docker startup/shutdown stays manual. The "
     "preparation page explains the prerequisite and displays retryable errors.\n\n"
     "Open prepared investigation\n"
@@ -152,7 +152,7 @@ class SimLabApp(App[None]):
         ):
             card.border_title = "SOC investigation workspace"
             yield Static(
-                "Start the first exercise or resume a saved investigation.",
+                "Start an exercise or resume a saved investigation.",
                 markup=False,
             )
             yield Button(

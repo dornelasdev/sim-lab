@@ -2,8 +2,10 @@
 
 const get = (id) => document.getElementById(id);
 const eventNames = {
+  4104: "PowerShell script block",
   4624: "Successful logon",
   4625: "Failed logon",
+  4688: "Process creation",
   4768: "Kerberos TGT request",
   4769: "Kerberos service ticket request",
   4771: "Kerberos pre-authentication failure",
@@ -189,12 +191,13 @@ function selectedMatch() {
 
 function renderInvestigation() {
   get("case-title").textContent = active.title;
+  get("exercise-label").textContent = active.exercise_label;
   const day = new Date(active.evidence[0].occurred_at).toISOString().slice(0, 10);
   get("case-subtitle").textContent = `${active.environment} · ${day} · Simulated Windows telemetry`;
   get("wazuh-version").textContent = `Wazuh ${active.manager_version}`;
   get("match-summary").textContent = `${active.match_count} independent ${active.match_count === 1 ? "match" : "matches"} · ${active.evaluated_count} events evaluated`;
   get("limitations").replaceChildren(
-    element("li", "Wazuh evaluated the supplied failure records in rule-test sessions. Detection time reflects manager processing time."),
+    element("li", "Detection time reflects Wazuh processing time. Evidence time comes from the exercise timeline."),
     ...active.limitations.map((limitation) => element("li", limitation)),
   );
   get("analyst-brief").textContent = active.context;
@@ -233,7 +236,9 @@ function renderMatch() {
   const alert = selectedMatch();
   get("pivot-source").disabled = !alert?.source_ip;
   get("pivot-earlier").disabled = !alert?.has_earlier_activity;
-  get("pivot-success").disabled = !active.evidence.some((event) => event.event_id === 4624);
+  const pivotButton = get("pivot-success");
+  pivotButton.textContent = eventPivot() === 4104 ? "Script blocks" : "Successful logons";
+  pivotButton.disabled = !active.evidence.some((event) => event.event_id === eventPivot());
   const panel = get("match-detail");
   if (!alert) {
     panel.replaceChildren(element("p", "No rule-test matches in this evaluation.", "muted"));
@@ -285,7 +290,7 @@ function renderTimeline() {
       cell,
       element("td", event.event_id, "mono"),
       element("td", event.host.split(".")[0].toUpperCase(), "mono"),
-      element("td", event.account),
+      element("td", event.account || "—"),
       element("td", isSupporting ? "Match" : event.evaluated ? "Evaluated" : "Context", isSupporting ? "scope match" : "scope"),
     );
     row.addEventListener("click", () => {
@@ -364,11 +369,17 @@ function renderEvent(event) {
   const info = element("dl");
   info.append(
     definitionTerm("Host", event.host),
-    definitionTerm("Account", event.account),
+    definitionTerm("Account", event.account || "Unavailable in record"),
     definitionTerm("Source IP", event.source_ip || "Unavailable", event.source_ip_derived ? "Derived from inventory" : undefined),
     definitionTerm("Record ID", event.record_id),
     definitionTerm("Evidence scope", event.evaluated ? "Wazuh evaluated" : "Context only"),
   );
+  if ([4104, 4688].includes(event.event_id)) {
+    info.append(definitionTerm("Channel", event.channel));
+  }
+  if (event.event_id === 4104) {
+    info.append(definitionTerm("System process ID", event.system_process_id, "Synthetic"));
+  }
   const details = element("details");
   details.open = panel.dataset.eventId === event.id && Boolean(panel.querySelector("details")?.open);
   panel.dataset.eventId = event.id;
@@ -433,6 +444,10 @@ function pivot(field, value) {
   get("evidence").scrollIntoView();
   get("event-search").focus({ preventScroll: true });
   applyFilters();
+}
+
+function eventPivot() {
+  return active.exercise_id === "powershell-triage" ? 4104 : 4624;
 }
 
 function renderAssessmentForm(restored) {
@@ -577,11 +592,20 @@ function showPreparation(result) {
   preparation = result;
   const running = result.state === "running";
   const ready = result.state === "ready";
-  get("start-preparation").disabled = running;
+  const exercise = get("preparation-exercise");
+  if (result.exercises) {
+    const selection = exercise.value || Object.keys(result.exercises)[0];
+    exercise.replaceChildren(
+      ...Object.entries(result.exercises).map(([id, label]) => option(id, label)),
+    );
+    if (selection in result.exercises) exercise.value = selection;
+  }
+  exercise.disabled = running;
+  get("start-preparation").disabled = running || !exercise.value;
   get("start-preparation").textContent = ready ? "Prepare another case" : result.state === "failed" ? "Retry preparation" : "Prepare case";
   get("open-prepared").hidden = !ready;
   const message = running ? "Preparing evidence and collecting Wazuh rule-test results…"
-    : ready ? "Investigation ready."
+    : ready ? `${result.investigation.title} is ready.`
     : result.state === "failed" ? `Preparation failed. ${result.error}` : "";
   status("preparation-status", message, ready ? "success" : result.state === "failed" ? "error" : "");
   clearTimeout(preparationTimer);
@@ -601,10 +625,14 @@ async function loadPreparation() {
 async function startPreparation() {
   get("start-preparation").disabled = true;
   try {
-    showPreparation(await post("/api/preparation", {}));
+    showPreparation(await post("/api/preparation", {
+      exercise: get("preparation-exercise").value,
+    }));
   } catch (error) {
     await loadPreparation();
-    if (preparation?.state !== "running") get("start-preparation").disabled = false;
+    if (preparation?.state !== "running") {
+      get("start-preparation").disabled = !get("preparation-exercise").value;
+    }
     status("preparation-status", error.message, "error");
   }
 }
@@ -629,7 +657,7 @@ get("clear-filters").addEventListener("click", () => {
 });
 get("pivot-source").addEventListener("click", () => pivot("source_ip", selectedMatch().source_ip));
 get("pivot-earlier").addEventListener("click", () => pivot("to", selectedMatch().earlier_through));
-get("pivot-success").addEventListener("click", () => pivot("event_id", "4624"));
+get("pivot-success").addEventListener("click", () => pivot("event_id", String(eventPivot())));
 get("assessment-form").addEventListener("input", updateAssessmentState);
 get("assessment-form").addEventListener("submit", saveDraft);
 get("load-assessment").addEventListener("click", reloadAssessment);

@@ -1,22 +1,23 @@
-"""Pinned Wazuh compatibility and the shared Windows failure-event adapter."""
+"""Pinned Wazuh compatibility and the shared Windows event adapter."""
 
 from datetime import UTC
 from typing import Any
 
 from simlab.telemetry.windows_security import (
     Event4625Data,
+    Event4688Data,
     Event4776Data,
     WindowsSecurityEvent,
 )
 
 WAZUH_MANAGER_VERSION = "4.14.7"
-SUPPORTED_EVENT_IDS = (4625, 4776)
+SUPPORTED_EVENT_IDS = (4625, 4688, 4776)
 
 
 def to_wazuh_event(event: WindowsSecurityEvent) -> dict[str, Any]:
     """Keep the tested EventChannel-shaped input used by real rule evaluation."""
 
-    if not isinstance(event.data, (Event4625Data, Event4776Data)):
+    if not isinstance(event.data, (Event4625Data, Event4688Data, Event4776Data)):
         raise ValueError(f"event {event.event_id} has no Wazuh rule-test mapping")
 
     system = {
@@ -36,7 +37,11 @@ def to_wazuh_event(event: WindowsSecurityEvent) -> dict[str, Any]:
         "threadID": str(event.thread_id),
         "channel": event.channel,
         "computer": event.computer,
-        "severityValue": "AUDIT_FAILURE",
+        "severityValue": (
+            "AUDIT_SUCCESS"
+            if isinstance(event.data, Event4688Data)
+            else "AUDIT_FAILURE"
+        ),
     }
     if event.correlation_activity_id is not None:
         system["activityID"] = event.correlation_activity_id
