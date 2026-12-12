@@ -31,9 +31,11 @@ from simlab.investigation import (
     evidence_source_ip,
     filter_investigation_evidence,
     find_case_path,
+    parse_investigation_event_id,
     parse_investigation_time,
 )
 from simlab.investigation_guidance import event_notes, investigation_context
+from simlab.network_evidence import SegmentedCorporateEnvironment
 from simlab.wazuh_evaluation import (
     SavedInvestigation,
     earlier_activity_boundary,
@@ -155,7 +157,7 @@ def _detail(investigation: SavedInvestigation) -> dict:
                 "record_id": item.event.record_id,
                 "host": item.event.computer,
                 "channel": item.event.channel,
-                "system_process_id": item.event.process_id,
+                "system_process_id": getattr(item.event, "process_id", None),
                 "occurred_at": item.event.occurred_at.astimezone(UTC).isoformat(),
                 "account": evidence_account(item),
                 "source_ip": address,
@@ -185,6 +187,9 @@ def _detail(investigation: SavedInvestigation) -> dict:
     return {
         **_summary(investigation),
         "environment": case.environment.name,
+        "has_firewall_evidence": isinstance(
+            case.environment, SegmentedCorporateEnvironment
+        ),
         "manager_version": investigation.manager_version,
         "evaluated_count": len(evaluated),
         "limitations": case.manifest.limitations,
@@ -212,7 +217,7 @@ def _filter(investigation: SavedInvestigation, query: str) -> dict:
         account=values.get("account", ""),
         host=values.get("host", ""),
         source_ip=values.get("source_ip", ""),
-        event_id=int(event_id) if event_id else None,
+        event_id=parse_investigation_event_id(event_id or ""),
         started_at=started,
         ended_at=ended,
     )

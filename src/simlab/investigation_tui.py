@@ -42,9 +42,11 @@ from simlab.investigation import (
     evidence_source_ip,
     filter_investigation_evidence,
     find_case_path,
+    parse_investigation_event_id,
     parse_investigation_time,
 )
 from simlab.investigation_guidance import event_notes, investigation_context
+from simlab.network_evidence import FIREWALL_EVENT_ID, FirewallFields
 from simlab.wazuh_evaluation import (
     SavedInvestigation,
     earlier_activity_boundary,
@@ -469,7 +471,7 @@ class InvestigationScreen(Screen):
         self.selected_event = None
         self.alert_index = 0
         selector = self.query_one("#case-alert-select", Select)
-        ids = sorted({item.event.event_id for item in loaded.case.evidence})
+        ids = sorted({str(item.event.event_id) for item in loaded.case.evidence})
         with self.prevent(Select.Changed):
             selector.set_options(
                 [
@@ -481,7 +483,15 @@ class InvestigationScreen(Screen):
             self.query_one("#case-event-id", Select).set_options(
                 [
                     ("All event IDs", "all"),
-                    *((str(event_id), str(event_id)) for event_id in ids),
+                    *(
+                        (
+                            "Firewall flow"
+                            if event_id == FIREWALL_EVENT_ID
+                            else event_id,
+                            event_id,
+                        )
+                        for event_id in ids
+                    ),
                 ]
             )
         self.query_one(
@@ -673,7 +683,9 @@ class InvestigationScreen(Screen):
                 account=self.query_one("#case-account", Input).value,
                 host=self.query_one("#case-host", Input).value,
                 source_ip=self.query_one("#case-ip", Input).value,
-                event_id=int(event_id) if event_id not in {None, "all"} else None,
+                event_id=parse_investigation_event_id(str(event_id))
+                if event_id not in {None, "all"}
+                else None,
                 started_at=started,
                 ended_at=ended,
                 references=references,
@@ -712,7 +724,9 @@ class InvestigationScreen(Screen):
                     str(item.event.event_id),
                     evidence_account(item) or "—",
                     source + ("*" if derived else ""),
-                    getattr(
+                    payload.action
+                    if isinstance(payload, FirewallFields)
+                    else getattr(
                         payload,
                         "status",
                         "—" if item.event.event_id in {4104, 4688, 5140} else "0x0",
@@ -789,8 +803,10 @@ class InvestigationScreen(Screen):
         )
         panel.border_subtitle = f"Event {item.event.event_id} | {selection}"
         payload = item.event.data.model_dump(mode="json", by_alias=True)
+        firewall = item.event.event_id == FIREWALL_EVENT_ID
+        title = "Firewall flow" if firewall else f"Windows event {item.event.event_id}"
         lines = [
-            f"Windows event {item.event.event_id} · {item.event.computer}",
+            f"{title} · {item.event.computer}",
             f"Event time: {item.event.occurred_at.isoformat()}",
             f"Record ID: {item.event.record_id}",
             "",
@@ -813,7 +829,8 @@ class InvestigationScreen(Screen):
                     f"Wazuh rule-test match: {rule.get('id', '-')} "
                     f"| level {rule.get('level', '-')}"
                 )
-        lines.extend(("", "Windows fields and simulation value origins"))
+        fields_label = "Firewall fields" if firewall else "Windows fields"
+        lines.extend(("", f"{fields_label} and simulation value origins"))
         if item.event.event_id in {4104, 4688}:
             lines.append(f"Channel: {item.event.channel} [documented]")
         if item.event.event_id == 4104:

@@ -54,6 +54,13 @@ def test_corporate_activity_prepares_and_opens_in_tui_offline(tmp_path, monkeypa
                 investigation.investigation.case.manifest.exercise_id == "corp-activity"
             )
             assert len(investigation.investigation.alerts) == 2
+            investigation.query_one("#case-event-id", Select).value = "firewall-flow"
+            await pilot.pause()
+            assert len(investigation.visible_evidence) == 7
+            details = investigation.query_one("#case-event-details", Static).content
+            assert isinstance(details, Text)
+            assert "Firewall flow · FW01" in details.plain
+            assert "DestinationPort: 445" in details.plain
 
     asyncio.run(exercise())
 

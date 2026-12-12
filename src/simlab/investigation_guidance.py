@@ -1,6 +1,7 @@
 """Read-only analyst orientation, distinct from evidence and author answers."""
 
 from simlab.environment import HostRole
+from simlab.network_evidence import SegmentedCorporateEnvironment
 from simlab.wazuh_evaluation import SavedInvestigation
 
 WINDOWS_EVENT_NOTES = (
@@ -118,6 +119,24 @@ def investigation_context(investigation: SavedInvestigation) -> str:
         suffix = f"; {', '.join(services)}" if services else ""
         lines.append(
             f"{host.hostname} — {host.ipv4_address}; {roles[host.role]}{suffix}"
+        )
+    if isinstance(environment, SegmentedCorporateEnvironment):
+        network = environment.network
+        lines.extend(("", f"Modeled network observed by {network.firewall_name}"))
+        for segment in network.segments:
+            members = ", ".join(
+                host.hostname
+                for host in environment.hosts
+                if host.ipv4_address in segment.cidr
+            )
+            lines.append(f"{segment.id} · {segment.cidr} · {members}")
+        lines.extend(
+            (
+                "Use the Firewall flow event filter to compare source and "
+                "destination addresses, ports, and event times with Windows records.",
+                "A firewall decision describes traffic. Use host logs for the "
+                "authentication outcome and account.",
+            )
         )
     lines.extend(
         (

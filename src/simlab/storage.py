@@ -5,7 +5,7 @@ import shutil
 from datetime import datetime
 from enum import Enum
 from hashlib import sha256
-from ipaddress import IPv4Address
+from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 from tempfile import mkdtemp
 from typing import Any
@@ -119,7 +119,7 @@ def normalize(value: Any) -> Any:
         return [normalize(item) for item in value]
     if isinstance(value, datetime):
         return value.isoformat()
-    if isinstance(value, (IPv4Address, Path)):
+    if isinstance(value, (IPv4Address, IPv4Network, Path)):
         return str(value)
     if isinstance(value, Enum):
         return value.value

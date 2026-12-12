@@ -19,8 +19,9 @@ uv run simlab tui
 Choose **Start investigation → Prepare case → Open investigation**.
 
 Choose **Corporate activity (offline)** to investigate the original alert in a
-wider Windows activity window with routine sign-ins and share access. It reuses
-recorded Wazuh rule-test results. See the [corporate activity exercise](docs/corp-activity.md).
+wider activity window with routine Windows sign-ins, share access, and passive
+firewall records from a modeled segmented network. It reuses recorded Wazuh
+rule-test results. See the [corporate activity exercise](docs/corp-activity.md).
 
 Start the local manager with `docker compose -f integrations/wazuh/compose.yaml up -d`
 before preparing **Password spray** or **PowerShell triage**.
@@ -71,7 +72,7 @@ in supported terminals. You can also open `http://127.0.0.1:8765` directly.
 Select an evaluation, switch between its Wazuh rule-test
 matches, and filter the evidence timeline by account, host, event ID, IP, or UTC
 time. **Context** offers source, earlier activity, and successful-logon pivots.
-Select a row to inspect its Windows fields and copy its evidence reference.
+Select a row to inspect its source fields and copy its evidence reference.
 
 Use **Add to shortlist** to collect evidence for the assessment. **Save
 assessment** saves your disposition, notes, and selected evidence to the same

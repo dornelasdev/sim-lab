@@ -10,6 +10,7 @@ from pydantic import AwareDatetime, Field, StringConstraints
 
 from simlab.definition import Definition, Identifier
 from simlab.investigation import evidence_account, evidence_source_ip
+from simlab.network_evidence import FirewallFlow, SegmentedCorporateEnvironment
 from simlab.storage import (
     content_address,
     pretty_json,
@@ -182,6 +183,9 @@ def render_assessment_report(
 
     manifest = investigation.case.manifest
     powershell = manifest.exercise_id == "powershell-triage"
+    networked = isinstance(
+        investigation.case.environment, SegmentedCorporateEnvironment
+    )
     lines = [
         f"# Analyst assessment: {manifest.title}",
         "",
@@ -239,7 +243,10 @@ def render_assessment_report(
             "",
             "## Selected evidence",
             "",
-            "| Event time (UTC) | Observer | Windows ID | Record ID | Account | "
+            "| Event time (UTC) | Observer | Event | Record ID | Account | "
+            "Network context | Evidence reference |"
+            if networked
+            else "| Event time (UTC) | Observer | Windows ID | Record ID | Account | "
             "Source IP / basis | Evidence reference |",
             "| --- | --- | --- | --- | --- | --- | --- |",
         )
@@ -254,6 +261,13 @@ def render_assessment_report(
             if source
             else "Unavailable"
         )
+        if isinstance(item.event, FirewallFlow):
+            flow = item.event.data
+            source_context = (
+                f"{source}:{flow.source_port} → "
+                f"{flow.destination_ip}:{flow.destination_port} "
+                f"({flow.protocol} {flow.action})"
+            )
         cells = (
             item.event.occurred_at.astimezone(UTC).isoformat(),
             item.event.computer,
@@ -272,7 +286,12 @@ def render_assessment_report(
             f"Case manifest SHA-256: `{assessment.case_manifest_sha256}`",
             f"Evaluation manifest SHA-256: `{assessment.evaluation_manifest_sha256}`",
             "Selected references resolve to the original case's events.jsonl; "
-            "Windows fields and simulation provenance remain in that read-only case.",
+            + (
+                "Source fields and simulation provenance remain in that read-only case."
+                if networked
+                else "Windows fields and simulation provenance remain in that "
+                "read-only case."
+            ),
             "",
         )
     )

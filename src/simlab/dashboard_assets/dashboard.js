@@ -4,13 +4,14 @@ const get = (id) => document.getElementById(id);
 const eventNames = {
   4104: "PowerShell script block",
   4624: "Successful logon",
-  5140: "Network share accessed",
   4625: "Failed logon",
   4688: "Process creation",
   4768: "Kerberos TGT request",
   4769: "Kerberos service ticket request",
   4771: "Kerberos pre-authentication failure",
   4776: "Credential validation",
+  5140: "Network share accessed",
+  "firewall-flow": "Firewall flow",
 };
 const scopeButtons = { all: "all-events", match: "match-events" };
 let catalog = [];
@@ -194,7 +195,8 @@ function renderInvestigation() {
   get("case-title").textContent = active.title;
   get("exercise-label").textContent = active.exercise_label;
   const day = new Date(active.evidence[0].occurred_at).toISOString().slice(0, 10);
-  get("case-subtitle").textContent = `${active.environment} · ${day} · Simulated Windows telemetry`;
+  const telemetry = active.has_firewall_evidence ? "Simulated Windows and firewall telemetry" : "Simulated Windows telemetry";
+  get("case-subtitle").textContent = `${active.environment} · ${day} · ${telemetry}`;
   get("wazuh-version").textContent = `Wazuh ${active.manager_version}`;
   get("match-summary").textContent = `${active.match_count} independent ${active.match_count === 1 ? "match" : "matches"} · ${active.evaluated_count} events evaluated`;
   get("limitations").replaceChildren(
@@ -203,10 +205,10 @@ function renderInvestigation() {
   );
   get("analyst-brief").textContent = active.context;
   get("event-notes").textContent = active.event_notes;
-  const eventOptions = [...new Set(active.evidence.map((event) => event.event_id))].sort((a, b) => a - b);
+  const eventOptions = [...new Set(active.evidence.map((event) => event.event_id))].sort((a, b) => String(a).localeCompare(String(b)));
   get("filter-event-id").replaceChildren(
     option("", "All event IDs"),
-    ...eventOptions.map((id) => option(id, `${id} · ${eventNames[id] || "Windows event"}`)),
+    ...eventOptions.map((id) => option(id, id === "firewall-flow" ? eventNames[id] : `${id} · ${eventNames[id] || "Windows event"}`)),
   );
 
   get("match-list").replaceChildren(...active.alerts.map((alert, index) => {
@@ -259,7 +261,11 @@ function renderTimeline() {
     if (filteredIds && !filteredIds.has(event.id)) return false;
     if (scope === "match" && !supporting.has(event.id)) return false;
     if (shortlistOnly && !shortlist.has(event.id)) return false;
-    const haystack = [event.account, event.host, event.event_id, event.source_ip, utc(event.occurred_at), eventNames[event.event_id]]
+    const haystack = [
+      event.account, event.host, event.event_id, event.source_ip, utc(event.occurred_at),
+      eventNames[event.event_id], event.fields.DestinationIp, event.fields.Action,
+      event.fields.ShareName, event.fields.TargetLogonId, event.fields.SubjectLogonId,
+    ]
       .join(" ").toLowerCase();
     return terms.every((term) => haystack.includes(term));
   });
@@ -377,6 +383,12 @@ function renderEvent(event) {
   );
   if ([4104, 4688].includes(event.event_id)) {
     info.append(definitionTerm("Channel", event.channel));
+  }
+  if (event.event_id === "firewall-flow") {
+    info.append(
+      definitionTerm("Destination", `${event.fields.DestinationIp}:${event.fields.DestinationPort}`),
+      definitionTerm("Firewall action", event.fields.Action),
+    );
   }
   if (event.event_id === 4104) {
     info.append(definitionTerm("System process ID", event.system_process_id, "Synthetic"));

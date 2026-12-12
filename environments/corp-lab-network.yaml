@@ -1,0 +1,9 @@
+firewall_id: fw01
+firewall_name: FW01
+segments:
+  - id: users
+    cidr: 10.10.0.96/28
+  - id: servers
+    cidr: 10.10.0.16/28
+  - id: infrastructure
+    cidr: 10.10.0.0/28

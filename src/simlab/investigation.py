@@ -1,5 +1,6 @@
 """Prepare the first investigation's evidence independently of its interface."""
 
+import json
 import re
 from collections import Counter
 from dataclasses import dataclass
@@ -14,6 +15,11 @@ from pydantic import AwareDatetime, Field
 from simlab.authentication import AuthenticationScenario
 from simlab.definition import Definition, Identifier, read_yaml
 from simlab.environment import CorporateEnvironment, load_environment
+from simlab.network_evidence import (
+    FIREWALL_EVENT_ID,
+    FirewallFlow,
+    SegmentedCorporateEnvironment,
+)
 from simlab.storage import (
     canonical_json,
     content_address,
@@ -42,11 +48,11 @@ EXERCISE_LABELS: dict[ExerciseId, str] = {
 
 
 class InvestigationEvidence(Definition):
-    """Windows evidence and provenance without scenario-author answers."""
+    """Analyst-visible event and provenance without scenario-author answers."""
 
     event_instance_id: Identifier
     host_id: Identifier
-    event: WindowsSecurityEvent
+    event: WindowsSecurityEvent | FirewallFlow
     field_provenance: EventFieldProvenance
 
 
@@ -252,7 +258,13 @@ def load_investigation_case(path: str | Path) -> InvestigationCase:
     ):
         raise ValueError("case identity does not match its saved evidence")
     verify_directory(root, {**files, "SHA256SUMS": sha256sums(files)})
-    environment = CorporateEnvironment.model_validate_json(files["environment.json"])
+    inventory = json.loads(files["environment.json"])
+    environment_type = (
+        SegmentedCorporateEnvironment
+        if "network" in inventory
+        else CorporateEnvironment
+    )
+    environment = environment_type.model_validate(inventory)
     evidence = tuple(
         InvestigationEvidence.model_validate_json(line)
         for line in files["events.jsonl"].splitlines()
@@ -278,8 +290,16 @@ def load_investigation_case(path: str | Path) -> InvestigationCase:
     ):
         raise ValueError("case event times do not match its recorded range")
     known_hosts = {host.id for host in environment.hosts}
-    if any(item.host_id not in known_hosts for item in evidence):
-        raise ValueError("case evidence refers to an unknown inventory host")
+    for item in evidence:
+        if isinstance(item.event, FirewallFlow):
+            if not isinstance(environment, SegmentedCorporateEnvironment) or (
+                item.host_id != environment.network.firewall_id
+                or item.event.computer != environment.network.firewall_name
+            ):
+                raise ValueError("firewall evidence refers to an unknown observer")
+            item.event.verify_segments(environment.network)
+        elif item.host_id not in known_hosts:
+            raise ValueError("case evidence refers to an unknown inventory host")
     return InvestigationCase(root, manifest, environment, evidence)
 
 
@@ -335,13 +355,21 @@ def parse_investigation_time(value: str, case: InvestigationCase) -> datetime | 
     return parsed.astimezone(UTC)
 
 
+def parse_investigation_event_id(value: str) -> int | str | None:
+    """Accept Windows IDs and the typed firewall event filter."""
+
+    if not value:
+        return None
+    return value if value == FIREWALL_EVENT_ID else int(value)
+
+
 def filter_investigation_evidence(
     case: InvestigationCase,
     *,
     account: str = "",
     host: str = "",
     source_ip: str = "",
-    event_id: int | None = None,
+    event_id: int | str | None = None,
     started_at: datetime | None = None,
     ended_at: datetime | None = None,
     references: set[str] | None = None,

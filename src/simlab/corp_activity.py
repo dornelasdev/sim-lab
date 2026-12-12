@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid5
 
+from simlab.definition import read_yaml
 from simlab.investigation import (
     _CASE_NAMESPACE,
     InvestigationCase,
@@ -11,6 +12,7 @@ from simlab.investigation import (
     password_spray_records,
     save_case_evidence,
 )
+from simlab.network_evidence import FirewallFlow, SegmentedCorporateEnvironment
 from simlab.storage import canonical_json
 from simlab.telemetry.authentication import EventFieldProvenance
 from simlab.telemetry.windows_security import (
@@ -90,6 +92,12 @@ def prepare_corp_activity_evidence(
         ),
     ]
     environment.hosts.extend(workstations[1:])
+    networked = SegmentedCorporateEnvironment.model_validate(
+        {
+            **environment.model_dump(),
+            "network": read_yaml(project_root / "environments/corp-lab-network.yaml"),
+        }
+    )
     sessions = [
         (_START + timedelta(seconds=31 + 39 * index), 950 + 3 * index)
         for index in range(15)
@@ -166,12 +174,13 @@ def prepare_corp_activity_evidence(
             )
             evidence.append(_record(event))
 
+    evidence.extend(_firewall_evidence(project_root, networked))
     evidence.sort(key=lambda item: item.event.occurred_at)
     return save_case_evidence(
         output_root,
         "corp-activity",
         "Corporate activity — authentication alert",
-        environment,
+        networked,
         evidence,
         author_context,
         (
@@ -181,5 +190,49 @@ def prepare_corp_activity_evidence(
             "activity is context only.",
             "The share audit records have no individual file-access details.",
             "Source process activity and human operator identity are unavailable.",
+            "Firewall decisions describe observed network traffic; authentication "
+            "outcome and account identity require other evidence.",
         ),
     )
+
+
+def _firewall_evidence(
+    project_root: Path, environment: SegmentedCorporateEnvironment
+) -> list[InvestigationEvidence]:
+    records = read_yaml(project_root / "routes/corp-activity/firewall.yaml")["flows"]
+    network = environment.network
+    evidence = []
+    for raw in records:
+        event = FirewallFlow.model_validate({**raw, "computer": network.firewall_name})
+        event.verify_segments(network)
+        reference = uuid5(_CASE_NAMESPACE, canonical_json(event).decode())
+        fields = event.data.model_dump(by_alias=True)
+        evidence.append(
+            InvestigationEvidence(
+                event_instance_id=f"evidence-{reference}",
+                host_id=network.firewall_id,
+                event=event,
+                field_provenance=EventFieldProvenance(
+                    derived=frozenset(
+                        {"event_data.SourceSegment", "event_data.DestinationSegment"}
+                    ),
+                    synthetic=frozenset(
+                        {
+                            *(
+                                f"event_data.{name}"
+                                for name in fields
+                                if not name.endswith("Segment")
+                            ),
+                            *(
+                                f"system.{name}"
+                                for name in type(event).model_fields
+                                if name != "data"
+                            ),
+                        }
+                    ),
+                    documentation=(),
+                    notes=("Inert observation from the modeled firewall.",),
+                ),
+            )
+        )
+    return evidence
