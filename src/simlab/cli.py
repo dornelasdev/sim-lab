@@ -74,7 +74,10 @@ def _prepare_investigation(arguments: argparse.Namespace) -> int:
         arguments.project_root, output_root, arguments.exercise
     )
     print(f"Case evidence: {prepared.case.path}")
-    print(f"Wazuh evaluation: {prepared.evaluation_path}")
+    source = (
+        " (recorded rule-test results)" if arguments.exercise == "corp-activity" else ""
+    )
+    print(f"Wazuh evaluation{source}: {prepared.evaluation_path}")
     print(
         f"Evidence: {prepared.case.manifest.event_count} events; "
         f"Wazuh {'spray ' if arguments.exercise == 'password-spray' else ''}"

@@ -26,13 +26,18 @@ from simlab.telemetry.authentication import (
     EventFieldProvenance,
     generate_authentication_telemetry,
 )
-from simlab.telemetry.windows_security import Event4688Data, WindowsSecurityEvent
+from simlab.telemetry.windows_security import (
+    Event4688Data,
+    Event5140Data,
+    WindowsSecurityEvent,
+)
 
 _CASE_NAMESPACE = UUID("5a40ba31-b510-5594-9e0f-5a16c267a88f")
-ExerciseId = Literal["password-spray", "powershell-triage"]
+ExerciseId = Literal["password-spray", "powershell-triage", "corp-activity"]
 EXERCISE_LABELS: dict[ExerciseId, str] = {
     "password-spray": "Password spray",
     "powershell-triage": "PowerShell triage",
+    "corp-activity": "Corporate activity (offline)",
 }
 
 
@@ -77,6 +82,27 @@ def prepare_password_spray_evidence(
     output_root: str | Path,
 ) -> InvestigationCase:
     """Assemble the agreed fifteen-event case with host-wide record ordering."""
+
+    environment, evidence, author_context = password_spray_records(project_root)
+    return save_case_evidence(
+        output_root,
+        "password-spray",
+        "Suspected multi-account authentication attack",
+        environment,
+        evidence,
+        author_context,
+        (
+            "Evidence represents selected modeled activity, not complete host logs.",
+            "Later authentication and source process activity are unavailable.",
+            "Account names do not establish the human operator or password reuse.",
+        ),
+    )
+
+
+def password_spray_records(
+    project_root: str | Path,
+) -> tuple[CorporateEnvironment, list[InvestigationEvidence], list[dict[str, str]]]:
+    """Provide the same original evidence for both authentication exercises."""
 
     root = Path(project_root).resolve()
     environment = load_environment(root / "environments" / "corp-lab.yaml")
@@ -131,19 +157,7 @@ def prepare_password_spray_evidence(
             }
         )
 
-    return save_case_evidence(
-        output_root,
-        "password-spray",
-        "Suspected multi-account authentication attack",
-        environment,
-        evidence,
-        author_context,
-        (
-            "Evidence represents selected modeled activity, not complete host logs.",
-            "Later authentication and source process activity are unavailable.",
-            "Account names do not establish the human operator or password reuse.",
-        ),
-    )
+    return environment, evidence, author_context
 
 
 def save_case_evidence(
@@ -275,7 +289,7 @@ def evidence_account(item: InvestigationEvidence) -> str:
     data = item.event.data
     account = (
         data.subject_user_name
-        if isinstance(data, Event4688Data)
+        if isinstance(data, Event4688Data | Event5140Data)
         else getattr(data, "target_user_name", "")
     )
     return account.split("@", 1)[0]

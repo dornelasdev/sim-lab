@@ -4,6 +4,7 @@ const get = (id) => document.getElementById(id);
 const eventNames = {
   4104: "PowerShell script block",
   4624: "Successful logon",
+  5140: "Network share accessed",
   4625: "Failed logon",
   4688: "Process creation",
   4768: "Kerberos TGT request",

@@ -59,6 +59,13 @@ POWERSHELL_EVENT_NOTES = (
 def event_notes(investigation: SavedInvestigation | None) -> str:
     if investigation and investigation.case.manifest.exercise_id == "powershell-triage":
         return POWERSHELL_EVENT_NOTES
+    if investigation and investigation.case.manifest.exercise_id == "corp-activity":
+        return (
+            WINDOWS_EVENT_NOTES
+            + "\n\n5140 — A share was accessed in a network session. Compare "
+            "Observer, SubjectLogonId, time and source IP with 4624 "
+            "TargetLogonId on the same host. Share access has no file-level detail."
+        )
     return WINDOWS_EVENT_NOTES
 
 

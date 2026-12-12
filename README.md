@@ -6,18 +6,24 @@ assessment without running a complete Active Directory environment.
 
 ## Setup
 
-Requires Python 3.11+, [uv](https://docs.astral.sh/uv/), and Docker Desktop for
-preparing a case. Reviewing saved investigations does not require Docker.
+Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/). Once dependencies
+are installed, Corporate activity and review of saved investigations work offline.
 
 ```bash
 uv sync
-docker compose -f integrations/wazuh/compose.yaml up -d
 uv run simlab tui
 ```
 
 ## Investigation workflow
 
 Choose **Start investigation → Prepare case → Open investigation**.
+
+Choose **Corporate activity (offline)** to investigate the original alert in a
+wider Windows activity window with routine sign-ins and share access. It reuses
+recorded Wazuh rule-test results. See the [corporate activity exercise](docs/corp-activity.md).
+
+Start the local manager with `docker compose -f integrations/wazuh/compose.yaml up -d`
+before preparing **Password spray** or **PowerShell triage**.
 
 The first exercise combines repeated single-account failures, a successful
 interactive logon, and a suspected NTLM password spray. Preparation supplies
@@ -46,6 +52,7 @@ For command-line preparation:
 ```bash
 uv run simlab prepare password-spray
 uv run simlab prepare powershell-triage
+uv run simlab prepare corp-activity
 ```
 
 Docker startup/shutdown stays manual. When finished evaluating:
@@ -71,9 +78,8 @@ assessment** saves your disposition, notes, and selected evidence to the same
 verified report format used by the TUI. Reopening that evaluation restores the
 latest saved assessment. The dashboard prompts before discarding edits.
 
-**Prepare investigation** lets you select an exercise and collects a new Wazuh
-evaluation after you start the local manager. Saved investigations and reports
-open with Docker stopped.
+**Prepare investigation** offers the same three exercises as the TUI. Saved
+investigations and reports open with Docker stopped.
 Use `--output-root` for another saved output directory or `--port` to change the
 loopback port. Press Ctrl+C to stop the server.
 
@@ -104,13 +110,14 @@ tests/          Behavior, integrity, UI, and fidelity checks
 outputs/        Saved cases, evaluations, and reports (Git-ignored)
 ```
 
-The active CLI exposes `tui`, `web`, and `prepare` for both exercises.
+The active CLI exposes `tui`, `web`, and `prepare`.
 Failed-Kerberos generator coverage remains under `tests/fixtures/`; it is not
 another selectable investigation.
 
-Cases, evaluations, and analyst assessments are generated locally, not shipped
-with the project. A fresh checkout starts with no saved investigations. Prepare
-the first case through the TUI or CLI. `outputs/` and `local-notes/` are Git-ignored;
+Cases, evaluations, and analyst assessments are generated locally. A fresh
+checkout starts with no saved investigations. Corporate activity includes the
+recorded Wazuh results needed to prepare its case offline.
+`outputs/` and `local-notes/` are Git-ignored;
 personal exercise notes and saved answers are not required to run the lab.
 
 ## Validation

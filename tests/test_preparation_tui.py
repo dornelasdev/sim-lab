@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 from rich.text import Text
-from textual.widgets import Button, Static
+from textual.widgets import Button, Select, Static
 
 from simlab.investigation_tui import InvestigationScreen
 from simlab.preparation_tui import PreparationScreen
@@ -27,6 +27,35 @@ async def open_preparation(app, pilot):
     for button in screen.query(Button):
         button.active_effect_duration = 0
     return screen
+
+
+def test_corporate_activity_prepares_and_opens_in_tui_offline(tmp_path, monkeypatch):
+    def no_runtime(*args, **kwargs):
+        raise AssertionError("offline preparation must not start a subprocess")
+
+    monkeypatch.setattr("simlab.wazuh_evaluation.subprocess.run", no_runtime)
+
+    async def exercise():
+        app = SimLabApp(PROJECT_ROOT, tmp_path)
+        async with app.run_test(size=(150, 50)) as pilot:
+            screen = await open_preparation(app, pilot)
+            screen.query_one("#preparation-exercise", Select).value = "corp-activity"
+            assert await pilot.click("#prepare-case")
+            await pilot.pause()
+            assert screen.worker is not None
+            await screen.worker.wait()
+            assert screen.prepared is not None
+            assert await pilot.click("#prepare-open")
+            await pilot.pause()
+            investigation = app.screen
+            assert isinstance(investigation, InvestigationScreen)
+            assert investigation.investigation is not None
+            assert (
+                investigation.investigation.case.manifest.exercise_id == "corp-activity"
+            )
+            assert len(investigation.investigation.alerts) == 2
+
+    asyncio.run(exercise())
 
 
 def test_start_investigation_prepares_with_existing_backend_and_opens_exact_run(

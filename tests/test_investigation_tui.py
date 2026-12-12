@@ -1053,7 +1053,8 @@ def test_investigation_menu_handles_empty_and_corrupt_cases(prepared, tmp_path):
             assert screen.query_one("#case-open", Button).disabled is True
             content = screen.query_one("#case-picker-status", Static).content
             assert (
-                isinstance(content, Text) and "prepare password-spray" in content.plain
+                isinstance(content, Text)
+                and "Choose Start investigation" in content.plain
             )
 
     asyncio.run(exercise())

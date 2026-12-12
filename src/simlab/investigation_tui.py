@@ -520,6 +520,11 @@ class InvestigationScreen(Screen):
         loaded = self.investigation
         alert = loaded.alerts[self.alert_index]
         powershell = loaded.case.manifest.exercise_id == "powershell-triage"
+        result_label = (
+            "recorded rule-test result"
+            if loaded.case.manifest.exercise_id == "corp-activity"
+            else "rule-test result"
+        )
         self.query_one(
             "#case-alert-scroll"
         ).border_subtitle = f"Match {self.alert_index + 1} of {len(loaded.alerts)}"
@@ -545,7 +550,7 @@ class InvestigationScreen(Screen):
             self.titled_text(
                 "\n".join(
                     (
-                        f"Wazuh {loaded.manager_version} · rule-test result · "
+                        f"Wazuh {loaded.manager_version} · {result_label} · "
                         f"{len(loaded.alerts)} independent matches",
                         f"Rule: {alert.rule_id} | Wazuh level: {alert.level}",
                         alert.description,
@@ -710,7 +715,7 @@ class InvestigationScreen(Screen):
                     getattr(
                         payload,
                         "status",
-                        "—" if item.event.event_id in {4104, 4688} else "0x0",
+                        "—" if item.event.event_id in {4104, 4688, 5140} else "0x0",
                     ),
                     key=item.event_instance_id,
                 )

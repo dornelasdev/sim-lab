@@ -202,6 +202,22 @@ class Event4104Data(Definition):
     path: str = _event_field("Path")
 
 
+class Event5140Data(Definition):
+    """Version 1 payload for a network share accessed during a session."""
+
+    subject_user_sid: str = _event_field("SubjectUserSid")
+    subject_user_name: str = _event_field("SubjectUserName")
+    subject_domain_name: str = _event_field("SubjectDomainName")
+    subject_logon_id: str = _event_field("SubjectLogonId")
+    object_type: str = _event_field("ObjectType")
+    ip_address: str = _event_field("IpAddress")
+    ip_port: str = _event_field("IpPort")
+    share_name: str = _event_field("ShareName")
+    share_local_path: str = _event_field("ShareLocalPath")
+    access_mask: str = _event_field("AccessMask")
+    access_list: str = _event_field("AccessList")
+
+
 WindowsEventData = (
     Event4624Data
     | Event4625Data
@@ -211,6 +227,7 @@ WindowsEventData = (
     | Event4776Data
     | Event4688Data
     | Event4104Data
+    | Event5140Data
 )
 
 
@@ -322,9 +339,27 @@ WINDOWS_ENDPOINT_2025_01 = WindowsSecurityEventProfile(
         ),
     },
 )
+WINDOWS_FILE_SHARE_2025_01 = WindowsSecurityEventProfile(
+    id="windows-file-share-2025-01",
+    schemas={
+        5140: WindowsEventMetadata(
+            event_id=5140,
+            version=1,
+            level=0,
+            task=12808,
+            opcode=0,
+            keywords="0x8020000000000000",
+            payload_type=Event5140Data,
+        ),
+    },
+)
 WINDOWS_SECURITY_PROFILES = {
     profile.id: profile
-    for profile in (WINDOWS_SECURITY_2025_01, WINDOWS_ENDPOINT_2025_01)
+    for profile in (
+        WINDOWS_SECURITY_2025_01,
+        WINDOWS_ENDPOINT_2025_01,
+        WINDOWS_FILE_SHARE_2025_01,
+    )
 }
 
 

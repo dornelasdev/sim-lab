@@ -1,0 +1,224 @@
+{
+  "evaluation_id": "evaluation-90cc4a50ff14a4c236281655f7c6fdf2fb3adce2dd383c98c0585f2ca3435870",
+  "manager_version": "4.14.7",
+  "runtime_file_sha256": {
+    "/var/ossec/etc/rules/simlab_password_spray.xml": "8a51acf2addeacf44f2175eb3a541444502bf2eed1151647c0a20f778ee29c75",
+    "/var/ossec/ruleset/rules/0575-win-base_rules.xml": "ee8d25b622ac64426562f71dcbf9913fa47600073ab4cd910cf8f3fc79133b7f"
+  },
+  "bridge_sha256": "d134ae11a904421d10793a4e086452bccf2c61d729eb30aa33aeec7a6b23eec5",
+  "replay_strategy": "isolated_historical_windows_compressed_within_60s",
+  "limitations": [
+    "Rule-test results are not persisted Wazuh dashboard alerts.",
+    "Each historical failure sequence has independent correlation state.",
+    "Within-window events are compressed; original spacing is not replayed.",
+    "The three Kerberos context events are not evaluated by this adapter."
+  ],
+  "windows": [
+    {
+      "evidence_ended_at": "2026-09-14T09:10:19.020000+00:00",
+      "evidence_started_at": "2026-09-14T09:10:00.010000+00:00",
+      "results": [
+        {
+          "event_instance_id": "evidence-c1200ad7-651b-5f6e-afc3-00732a3a258f",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"packageName\":\"MICROSOFT_AUTHENTICATION_PACKAGE_V1_0\",\"status\":\"0xC000006A\",\"targetUserName\":\"alice\",\"workstation\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"DC01.corp.lab\",\"eventID\":\"4776\",\"eventRecordID\":\"1001\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:10:00.010000Z\",\"task\":\"14336\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "rule": {
+              "id": "100110",
+              "level": 1,
+              "description": "SimLab: qualifying NTLM credential-validation failure"
+            },
+            "timestamp": "2026-11-25T08:04:35.440000Z"
+          },
+          "processed_at": "2026-11-25T08:04:35.444854+00:00",
+          "would_alert": false
+        },
+        {
+          "event_instance_id": "evidence-3e25427a-866b-580c-9fc6-a425c68c359a",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"authenticationPackageName\":\"NTLM\",\"failureReason\":\"%%2313\",\"ipAddress\":\"10.10.0.101\",\"ipPort\":\"58490\",\"keyLength\":\"0\",\"lmPackageName\":\"NTLM V2\",\"logonProcessName\":\"NtLmSsp\",\"logonType\":\"3\",\"processId\":\"0x0\",\"processName\":\"-\",\"status\":\"0xC000006D\",\"subStatus\":\"0xC000006A\",\"subjectDomainName\":\"-\",\"subjectLogonId\":\"0x0\",\"subjectUserName\":\"-\",\"subjectUserSid\":\"S-1-0-0\",\"targetDomainName\":\"CORP\",\"targetUserName\":\"alice\",\"targetUserSid\":\"S-1-0-0\",\"transmittedServices\":\"-\",\"workstationName\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"FS01.corp.lab\",\"eventID\":\"4625\",\"eventRecordID\":\"1001\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:10:00.020000Z\",\"task\":\"12546\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "rule": {
+              "id": "100100",
+              "level": 1,
+              "description": "SimLab: qualifying NTLM network logon failure"
+            },
+            "timestamp": "2026-11-25T08:04:35.444000Z"
+          },
+          "processed_at": "2026-11-25T08:04:35.445355+00:00",
+          "would_alert": false
+        },
+        {
+          "event_instance_id": "evidence-8442e98a-888c-5f86-8254-998a82c6f4c8",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"packageName\":\"MICROSOFT_AUTHENTICATION_PACKAGE_V1_0\",\"status\":\"0xC000006A\",\"targetUserName\":\"alice\",\"workstation\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"DC01.corp.lab\",\"eventID\":\"4776\",\"eventRecordID\":\"1002\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:10:07.010000Z\",\"task\":\"14336\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "rule": {
+              "id": "100110",
+              "level": 1,
+              "description": "SimLab: qualifying NTLM credential-validation failure"
+            },
+            "timestamp": "2026-11-25T08:04:35.445000Z"
+          },
+          "processed_at": "2026-11-25T08:04:35.445512+00:00",
+          "would_alert": false
+        },
+        {
+          "event_instance_id": "evidence-286679e9-a3cd-5ea0-93db-1c9d670dd215",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"authenticationPackageName\":\"NTLM\",\"failureReason\":\"%%2313\",\"ipAddress\":\"10.10.0.101\",\"ipPort\":\"52332\",\"keyLength\":\"0\",\"lmPackageName\":\"NTLM V2\",\"logonProcessName\":\"NtLmSsp\",\"logonType\":\"3\",\"processId\":\"0x0\",\"processName\":\"-\",\"status\":\"0xC000006D\",\"subStatus\":\"0xC000006A\",\"subjectDomainName\":\"-\",\"subjectLogonId\":\"0x0\",\"subjectUserName\":\"-\",\"subjectUserSid\":\"S-1-0-0\",\"targetDomainName\":\"CORP\",\"targetUserName\":\"alice\",\"targetUserSid\":\"S-1-0-0\",\"transmittedServices\":\"-\",\"workstationName\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"FS01.corp.lab\",\"eventID\":\"4625\",\"eventRecordID\":\"1002\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:10:07.020000Z\",\"task\":\"12546\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "rule": {
+              "id": "100100",
+              "level": 1,
+              "description": "SimLab: qualifying NTLM network logon failure"
+            },
+            "timestamp": "2026-11-25T08:04:35.445000Z"
+          },
+          "processed_at": "2026-11-25T08:04:35.445658+00:00",
+          "would_alert": false
+        },
+        {
+          "event_instance_id": "evidence-f7ca0691-93bd-5a03-9362-219073237565",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"packageName\":\"MICROSOFT_AUTHENTICATION_PACKAGE_V1_0\",\"status\":\"0xC000006A\",\"targetUserName\":\"alice\",\"workstation\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"DC01.corp.lab\",\"eventID\":\"4776\",\"eventRecordID\":\"1003\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:10:19.010000Z\",\"task\":\"14336\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "rule": {
+              "id": "100110",
+              "level": 1,
+              "description": "SimLab: qualifying NTLM credential-validation failure"
+            },
+            "timestamp": "2026-11-25T08:04:35.445000Z"
+          },
+          "processed_at": "2026-11-25T08:04:35.445756+00:00",
+          "would_alert": false
+        },
+        {
+          "event_instance_id": "evidence-2e5b14de-a963-50d5-b1fc-54edbee2ee10",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"authenticationPackageName\":\"NTLM\",\"failureReason\":\"%%2313\",\"ipAddress\":\"10.10.0.101\",\"ipPort\":\"53496\",\"keyLength\":\"0\",\"lmPackageName\":\"NTLM V2\",\"logonProcessName\":\"NtLmSsp\",\"logonType\":\"3\",\"processId\":\"0x0\",\"processName\":\"-\",\"status\":\"0xC000006D\",\"subStatus\":\"0xC000006A\",\"subjectDomainName\":\"-\",\"subjectLogonId\":\"0x0\",\"subjectUserName\":\"-\",\"subjectUserSid\":\"S-1-0-0\",\"targetDomainName\":\"CORP\",\"targetUserName\":\"alice\",\"targetUserSid\":\"S-1-0-0\",\"transmittedServices\":\"-\",\"workstationName\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"FS01.corp.lab\",\"eventID\":\"4625\",\"eventRecordID\":\"1003\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:10:19.020000Z\",\"task\":\"12546\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "rule": {
+              "id": "100100",
+              "level": 1,
+              "description": "SimLab: qualifying NTLM network logon failure"
+            },
+            "timestamp": "2026-11-25T08:04:35.445000Z"
+          },
+          "processed_at": "2026-11-25T08:04:35.445894+00:00",
+          "would_alert": false
+        }
+      ],
+      "window_id": "window-1"
+    },
+    {
+      "evidence_ended_at": "2026-09-14T09:15:19.020000+00:00",
+      "evidence_started_at": "2026-09-14T09:15:00.010000+00:00",
+      "results": [
+        {
+          "event_instance_id": "evidence-3118a597-54bb-5ae9-94da-016ae7cb05fa",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"packageName\":\"MICROSOFT_AUTHENTICATION_PACKAGE_V1_0\",\"status\":\"0xC000006A\",\"targetUserName\":\"alice\",\"workstation\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"DC01.corp.lab\",\"eventID\":\"4776\",\"eventRecordID\":\"1006\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:15:00.010000Z\",\"task\":\"14336\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "rule": {
+              "id": "100110",
+              "level": 1,
+              "description": "SimLab: qualifying NTLM credential-validation failure"
+            },
+            "timestamp": "2026-11-25T08:04:35.905000Z"
+          },
+          "processed_at": "2026-11-25T08:04:35.907089+00:00",
+          "would_alert": false
+        },
+        {
+          "event_instance_id": "evidence-caf2876b-8f21-5124-8a8a-54612fc092a0",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"authenticationPackageName\":\"NTLM\",\"failureReason\":\"%%2313\",\"ipAddress\":\"10.10.0.101\",\"ipPort\":\"59360\",\"keyLength\":\"0\",\"lmPackageName\":\"NTLM V2\",\"logonProcessName\":\"NtLmSsp\",\"logonType\":\"3\",\"processId\":\"0x0\",\"processName\":\"-\",\"status\":\"0xC000006D\",\"subStatus\":\"0xC000006A\",\"subjectDomainName\":\"-\",\"subjectLogonId\":\"0x0\",\"subjectUserName\":\"-\",\"subjectUserSid\":\"S-1-0-0\",\"targetDomainName\":\"CORP\",\"targetUserName\":\"alice\",\"targetUserSid\":\"S-1-0-0\",\"transmittedServices\":\"-\",\"workstationName\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"FS01.corp.lab\",\"eventID\":\"4625\",\"eventRecordID\":\"1004\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:15:00.020000Z\",\"task\":\"12546\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "rule": {
+              "id": "100100",
+              "level": 1,
+              "description": "SimLab: qualifying NTLM network logon failure"
+            },
+            "timestamp": "2026-11-25T08:04:35.907000Z"
+          },
+          "processed_at": "2026-11-25T08:04:35.907329+00:00",
+          "would_alert": false
+        },
+        {
+          "event_instance_id": "evidence-e456be67-e979-5816-8a46-72281c74da27",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"packageName\":\"MICROSOFT_AUTHENTICATION_PACKAGE_V1_0\",\"status\":\"0xC000006A\",\"targetUserName\":\"bob\",\"workstation\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"DC01.corp.lab\",\"eventID\":\"4776\",\"eventRecordID\":\"1007\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:15:07.010000Z\",\"task\":\"14336\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "rule": {
+              "id": "100110",
+              "level": 1,
+              "description": "SimLab: qualifying NTLM credential-validation failure"
+            },
+            "timestamp": "2026-11-25T08:04:35.907000Z"
+          },
+          "processed_at": "2026-11-25T08:04:35.907467+00:00",
+          "would_alert": false
+        },
+        {
+          "event_instance_id": "evidence-b3d70e07-fc13-582d-a5ec-ab47b22759b0",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"authenticationPackageName\":\"NTLM\",\"failureReason\":\"%%2313\",\"ipAddress\":\"10.10.0.101\",\"ipPort\":\"62446\",\"keyLength\":\"0\",\"lmPackageName\":\"NTLM V2\",\"logonProcessName\":\"NtLmSsp\",\"logonType\":\"3\",\"processId\":\"0x0\",\"processName\":\"-\",\"status\":\"0xC000006D\",\"subStatus\":\"0xC000006A\",\"subjectDomainName\":\"-\",\"subjectLogonId\":\"0x0\",\"subjectUserName\":\"-\",\"subjectUserSid\":\"S-1-0-0\",\"targetDomainName\":\"CORP\",\"targetUserName\":\"bob\",\"targetUserSid\":\"S-1-0-0\",\"transmittedServices\":\"-\",\"workstationName\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"FS01.corp.lab\",\"eventID\":\"4625\",\"eventRecordID\":\"1005\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:15:07.020000Z\",\"task\":\"12546\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "rule": {
+              "id": "100100",
+              "level": 1,
+              "description": "SimLab: qualifying NTLM network logon failure"
+            },
+            "timestamp": "2026-11-25T08:04:35.907000Z"
+          },
+          "processed_at": "2026-11-25T08:04:35.907606+00:00",
+          "would_alert": false
+        },
+        {
+          "event_instance_id": "evidence-1170052a-6098-505a-90e1-356642bbacc0",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"packageName\":\"MICROSOFT_AUTHENTICATION_PACKAGE_V1_0\",\"status\":\"0xC000006A\",\"targetUserName\":\"carol\",\"workstation\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"DC01.corp.lab\",\"eventID\":\"4776\",\"eventRecordID\":\"1008\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:15:19.010000Z\",\"task\":\"14336\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "previous_output": "{\"win\":{\"eventdata\":{\"packageName\":\"MICROSOFT_AUTHENTICATION_PACKAGE_V1_0\",\"status\":\"0xC000006A\",\"targetUserName\":\"bob\",\"workstation\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"DC01.corp.lab\",\"eventID\":\"4776\",\"eventRecordID\":\"1007\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:15:07.010000Z\",\"task\":\"14336\",\"threadID\":\"0\",\"version\":\"0\"}}}\n{\"win\":{\"eventdata\":{\"packageName\":\"MICROSOFT_AUTHENTICATION_PACKAGE_V1_0\",\"status\":\"0xC000006A\",\"targetUserName\":\"alice\",\"workstation\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"DC01.corp.lab\",\"eventID\":\"4776\",\"eventRecordID\":\"1006\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:15:00.010000Z\",\"task\":\"14336\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "rule": {
+              "id": "100111",
+              "level": 10,
+              "description": "SimLab: suspected password spray from WS01 observed by DC01.corp.lab",
+              "mitre": {
+                "id": [
+                  "T1110.003"
+                ],
+                "tactic": [
+                  "Credential Access"
+                ],
+                "technique": [
+                  "Password Spraying"
+                ]
+              }
+            },
+            "timestamp": "2026-11-25T08:04:35.907000Z"
+          },
+          "processed_at": "2026-11-25T08:04:35.909462+00:00",
+          "would_alert": true
+        },
+        {
+          "event_instance_id": "evidence-9451429f-f08b-5be7-89a5-f4c35147c919",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"authenticationPackageName\":\"NTLM\",\"failureReason\":\"%%2313\",\"ipAddress\":\"10.10.0.101\",\"ipPort\":\"55848\",\"keyLength\":\"0\",\"lmPackageName\":\"NTLM V2\",\"logonProcessName\":\"NtLmSsp\",\"logonType\":\"3\",\"processId\":\"0x0\",\"processName\":\"-\",\"status\":\"0xC000006D\",\"subStatus\":\"0xC000006A\",\"subjectDomainName\":\"-\",\"subjectLogonId\":\"0x0\",\"subjectUserName\":\"-\",\"subjectUserSid\":\"S-1-0-0\",\"targetDomainName\":\"CORP\",\"targetUserName\":\"carol\",\"targetUserSid\":\"S-1-0-0\",\"transmittedServices\":\"-\",\"workstationName\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"FS01.corp.lab\",\"eventID\":\"4625\",\"eventRecordID\":\"1006\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:15:19.020000Z\",\"task\":\"12546\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "previous_output": "{\"win\":{\"eventdata\":{\"authenticationPackageName\":\"NTLM\",\"failureReason\":\"%%2313\",\"ipAddress\":\"10.10.0.101\",\"ipPort\":\"62446\",\"keyLength\":\"0\",\"lmPackageName\":\"NTLM V2\",\"logonProcessName\":\"NtLmSsp\",\"logonType\":\"3\",\"processId\":\"0x0\",\"processName\":\"-\",\"status\":\"0xC000006D\",\"subStatus\":\"0xC000006A\",\"subjectDomainName\":\"-\",\"subjectLogonId\":\"0x0\",\"subjectUserName\":\"-\",\"subjectUserSid\":\"S-1-0-0\",\"targetDomainName\":\"CORP\",\"targetUserName\":\"bob\",\"targetUserSid\":\"S-1-0-0\",\"transmittedServices\":\"-\",\"workstationName\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"FS01.corp.lab\",\"eventID\":\"4625\",\"eventRecordID\":\"1005\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:15:07.020000Z\",\"task\":\"12546\",\"threadID\":\"0\",\"version\":\"0\"}}}\n{\"win\":{\"eventdata\":{\"authenticationPackageName\":\"NTLM\",\"failureReason\":\"%%2313\",\"ipAddress\":\"10.10.0.101\",\"ipPort\":\"59360\",\"keyLength\":\"0\",\"lmPackageName\":\"NTLM V2\",\"logonProcessName\":\"NtLmSsp\",\"logonType\":\"3\",\"processId\":\"0x0\",\"processName\":\"-\",\"status\":\"0xC000006D\",\"subStatus\":\"0xC000006A\",\"subjectDomainName\":\"-\",\"subjectLogonId\":\"0x0\",\"subjectUserName\":\"-\",\"subjectUserSid\":\"S-1-0-0\",\"targetDomainName\":\"CORP\",\"targetUserName\":\"alice\",\"targetUserSid\":\"S-1-0-0\",\"transmittedServices\":\"-\",\"workstationName\":\"WS01\"},\"system\":{\"channel\":\"Security\",\"computer\":\"FS01.corp.lab\",\"eventID\":\"4625\",\"eventRecordID\":\"1004\",\"keywords\":\"0x8010000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_FAILURE\",\"systemTime\":\"2026-09-14T09:15:00.020000Z\",\"task\":\"12546\",\"threadID\":\"0\",\"version\":\"0\"}}}",
+            "rule": {
+              "id": "100101",
+              "level": 10,
+              "description": "SimLab: suspected password spray from 10.10.0.101 against FS01.corp.lab",
+              "mitre": {
+                "id": [
+                  "T1110.003"
+                ],
+                "tactic": [
+                  "Credential Access"
+                ],
+                "technique": [
+                  "Password Spraying"
+                ]
+              }
+            },
+            "timestamp": "2026-11-25T08:04:35.909000Z"
+          },
+          "processed_at": "2026-11-25T08:04:35.909637+00:00",
+          "would_alert": true
+        }
+      ],
+      "window_id": "window-2"
+    }
+  ]
+}

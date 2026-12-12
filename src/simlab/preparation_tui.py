@@ -15,6 +15,7 @@ from simlab.investigation import EXERCISE_LABELS
 from simlab.investigation_tui import InvestigationScreen
 from simlab.wazuh_evaluation import (
     PreparedInvestigation,
+    prepare_investigation,
     prepare_password_spray_investigation,
     prepare_powershell_investigation,
 )
@@ -56,8 +57,8 @@ class PreparationScreen(Screen):
                 "Prepare case creates reproducible evidence and collects actual "
                 "Wazuh rule-test results. Then open the investigation to review "
                 "Alert → Evidence → Context → Assessment.\n\n"
-                "Docker Desktop and the existing Wazuh manager must be running. "
-                "Start the manager yourself if needed:\n"
+                "Corporate activity opens with recorded Wazuh results. "
+                "The other exercises need the local Wazuh manager:\n"
                 "docker compose -f integrations/wazuh/compose.yaml up -d\n\n"
                 "SimLab does not start/stop Docker, change manager configuration, "
                 "or substitute a local detector. Existing cases and reports "
@@ -85,7 +86,7 @@ class PreparationScreen(Screen):
         self.update_controls()
         self.query_one("#preparation-status", Static).update(
             Text(
-                "Preparing evidence and collecting real Wazuh results…\n"
+                "Preparing evidence and Wazuh results…\n"
                 "The interface stays responsive. Keep it open and wait for "
                 "completion; this run cannot be cancelled from this page."
             )
@@ -101,18 +102,21 @@ class PreparationScreen(Screen):
             else prepare_password_spray_investigation
         )
         try:
-            prepared = await asyncio.to_thread(
-                prepare,
-                self.project_root,
-                self.output_root,
-            )
+            if exercise == "corp-activity":
+                prepared = await asyncio.to_thread(
+                    prepare_investigation, self.project_root, self.output_root, exercise
+                )
+            else:
+                prepared = await asyncio.to_thread(
+                    prepare, self.project_root, self.output_root
+                )
         except Exception as error:
             # This is a UI boundary: retain runtime errors without losing the app.
             self.log.error("Investigation preparation failed", error)
             self.query_one("#preparation-status", Static).update(
                 Text(
                     f"Preparation failed: {error}\n"
-                    "No fallback detector was used. Check the manager and retry. "
+                    "No fallback detector was used. "
                     "Evidence may already have been saved; existing artifacts "
                     "are not deleted. You can also return to open a saved case."
                 )
@@ -126,7 +130,11 @@ class PreparationScreen(Screen):
                     f"{len(prepared.alerts)} Wazuh rule-test matches.\n"
                     f"Saved evaluation: {prepared.evaluation_path.name}\n"
                     "Open investigation verifies these saved artifacts. "
-                    "Wazuh can be stopped manually after preparation."
+                    + (
+                        "This exercise uses recorded Wazuh results."
+                        if exercise == "corp-activity"
+                        else "Wazuh can be stopped manually after preparation."
+                    )
                 )
             )
         finally:
@@ -170,8 +178,10 @@ class PreparationScreen(Screen):
         self.app.push_screen(
             GuideScreen(
                 "Starting an investigation",
-                "Start Docker and the existing manager manually, then choose "
-                "Prepare case. The same real-engine workflow is available as "
+                "Corporate activity has recorded results and can be prepared "
+                "offline. Start Docker and the manager for the other exercises. "
+                "The same workflows are available from the CLI: "
+                "uv run simlab prepare corp-activity, "
                 "uv run simlab prepare password-spray or "
                 "uv run simlab prepare powershell-triage.\n\n"
                 "Preparation runs off the UI thread, so the terminal remains "

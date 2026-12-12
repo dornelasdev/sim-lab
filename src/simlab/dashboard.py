@@ -3,6 +3,7 @@
 import json
 import re
 import sys
+from contextlib import suppress
 from datetime import UTC, timedelta
 from functools import partial
 from http import HTTPStatus
@@ -411,7 +412,5 @@ def run_dashboard(
             # OSC 8 makes the visible URL clickable in supporting terminals.
             url = f"\x1b]8;;{url}\x1b\\{url}\x1b]8;;\x1b\\"
         print(f"SimLab dashboard: {url}", flush=True)
-        try:
+        with suppress(KeyboardInterrupt):
             server.serve_forever()
-        except KeyboardInterrupt:
-            pass

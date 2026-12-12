@@ -161,6 +161,25 @@ def load_saved_investigation(
         InvestigationAlert.model_validate(item)
         for item in json.loads(files["alerts.json"])
     )
+    reconstructed = _verify_evaluation_windows(case, windows)
+    evaluated_count = sum(len(window.results) for window in windows)
+    if (
+        alerts != tuple(reconstructed)
+        or len(alerts) != manifest.get("alert_count")
+        or evaluated_count != manifest.get("evaluated_event_count")
+        or len(case.evidence) - evaluated_count
+        != manifest.get("context_only_event_count")
+    ):
+        raise ValueError(
+            "evaluation alerts or counts disagree with the saved engine results"
+        )
+    return SavedInvestigation(case, root, alerts, windows, manifest["manager_version"])
+
+
+def _verify_evaluation_windows(
+    case: InvestigationCase,
+    windows: tuple[WazuhEvaluationWindow, ...],
+) -> list[InvestigationAlert]:
     evidence_windows = _evaluation_windows(case)
     if len(windows) != len(evidence_windows):
         raise ValueError("evaluation window count does not match the case")
@@ -179,18 +198,7 @@ def load_saved_investigation(
             ):
                 raise ValueError("saved Wazuh output does not match its evidence")
         reconstructed.extend(_alerts_from_results(evidence, window.results))
-    evaluated_count = sum(len(window.results) for window in windows)
-    if (
-        alerts != tuple(reconstructed)
-        or len(alerts) != manifest.get("alert_count")
-        or evaluated_count != manifest.get("evaluated_event_count")
-        or len(case.evidence) - evaluated_count
-        != manifest.get("context_only_event_count")
-    ):
-        raise ValueError(
-            "evaluation alerts or counts disagree with the saved engine results"
-        )
-    return SavedInvestigation(case, root, alerts, windows, manifest["manager_version"])
+    return reconstructed
 
 
 def prepare_password_spray_investigation(
@@ -227,6 +235,8 @@ def prepare_investigation(
     """Generate an exercise, submit its eligible records, and save Wazuh output."""
 
     root = Path(project_root).resolve()
+    if exercise_id == "corp-activity":
+        return _prepare_corp_activity(root, output_root)
     if exercise_id == "powershell-triage":
         case = prepare_powershell_evidence(root, output_root)
         rules = "simlab_powershell_triage.xml"
@@ -295,6 +305,52 @@ def prepare_investigation(
             "The three Kerberos context events are not evaluated by this adapter.",
         )
 
+    evaluation_details = {
+        "replay_strategy": replay_strategy,
+        "runtime_file_sha256": runtime_sha256,
+        "bridge_sha256": sha256(bridge_code.encode()).hexdigest(),
+        "limitations": limitations,
+    }
+    return _save_evaluation(case, output_root, windows, alerts, evaluation_details)
+
+
+def _prepare_corp_activity(
+    root: Path, output_root: str | Path
+) -> PreparedInvestigation:
+    from simlab.corp_activity import prepare_corp_activity_evidence
+
+    fixture_path = root / "routes" / "corp-activity" / "wazuh-baseline.json"
+    fixture = json.loads(fixture_path.read_bytes())
+    if fixture["manager_version"] != WAZUH_MANAGER_VERSION:
+        raise ValueError(
+            "recorded Wazuh evaluation uses an unsupported manager version"
+        )
+    windows = tuple(WazuhEvaluationWindow.model_validate(w) for w in fixture["windows"])
+    case = prepare_corp_activity_evidence(root, output_root)
+    alerts = _verify_evaluation_windows(case, windows)
+    if {alert.rule_id for alert in alerts} != {"100101", "100111"}:
+        raise ValueError("recorded Wazuh results lack the original spray matches")
+    evaluation_details = {
+        "replay_strategy": fixture["replay_strategy"],
+        "runtime_file_sha256": fixture["runtime_file_sha256"],
+        "bridge_sha256": fixture["bridge_sha256"],
+        "recorded_source_evaluation_id": fixture["evaluation_id"],
+        "limitations": (
+            *fixture["limitations"][:3],
+            "Recorded evaluation of the original failure windows. "
+            "The expanded activity window was not submitted to Wazuh.",
+        ),
+    }
+    return _save_evaluation(case, output_root, windows, alerts, evaluation_details)
+
+
+def _save_evaluation(
+    case: InvestigationCase,
+    output_root: str | Path,
+    windows: list[WazuhEvaluationWindow] | tuple[WazuhEvaluationWindow, ...],
+    alerts: list[InvestigationAlert],
+    evaluation_details: dict[str, Any],
+) -> PreparedInvestigation:
     evaluated_count = sum(len(window.results) for window in windows)
     metadata = {
         "schema_version": 1,
@@ -303,16 +359,13 @@ def prepare_investigation(
         "processing_mode": "rule_test",
         "manager_version": WAZUH_MANAGER_VERSION,
         "correlation_time_basis": "manager_ingestion_time",
-        "replay_strategy": replay_strategy,
-        "runtime_file_sha256": runtime_sha256,
-        "bridge_sha256": sha256(bridge_code.encode()).hexdigest(),
         "case_manifest_sha256": sha256(
             (case.path / "manifest.json").read_bytes()
         ).hexdigest(),
         "evaluated_event_count": evaluated_count,
         "context_only_event_count": len(case.evidence) - evaluated_count,
         "alert_count": len(alerts),
-        "limitations": limitations,
+        **evaluation_details,
     }
     content = {
         "results.json": pretty_json(windows),
