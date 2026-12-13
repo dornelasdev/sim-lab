@@ -21,3 +21,25 @@ flows:
   - record_id: 7307
     occurred_at: 2026-09-14T09:15:31.944000Z
     data: {SourceIp: 10.10.0.101, SourcePort: 52255, DestinationIp: 10.10.0.20, DestinationPort: 445, Protocol: TCP, Action: allow, SourceSegment: users, DestinationSegment: servers}
+  - record_id: 7308
+    occurred_at: 2026-09-14T09:18:42.144000Z
+    data:
+      SourceIp: 10.10.0.102
+      SourcePort: 54582
+      DestinationIp: 10.10.0.21
+      DestinationPort: 22
+      Protocol: TCP
+      Action: allow
+      SourceSegment: users
+      DestinationSegment: servers
+  - record_id: 7309
+    occurred_at: 2026-09-14T09:18:42.196000Z
+    data:
+      SourceIp: 10.10.0.102
+      SourcePort: 54583
+      DestinationIp: 10.10.0.20
+      DestinationPort: 22
+      Protocol: TCP
+      Action: deny
+      SourceSegment: users
+      DestinationSegment: servers

@@ -1,0 +1,47 @@
+# Selected, normalized synthetic records representing a systemd journal.
+host:
+  id: app01
+  hostname: APP01
+  ipv4_address: 10.10.0.21
+  ssh_port: 22
+
+records:
+  - record_id: 8101
+    occurred_at: 2026-09-14T09:03:04.510000Z
+    data:
+      Activity: service
+      Unit: reports-api.service
+      Identifier: reports-api
+      Message: Application health check returned ready.
+  - record_id: 8102
+    occurred_at: 2026-09-14T09:08:00.041000Z
+    data:
+      Activity: scheduled-job
+      Unit: reports-cache-refresh.service
+      Identifier: reports-cache-refresh
+      Message: Scheduled report cache refresh started.
+  - record_id: 8103
+    occurred_at: 2026-09-14T09:08:01.260000Z
+    data:
+      Activity: scheduled-job
+      Unit: reports-cache-refresh.service
+      Identifier: reports-cache-refresh
+      Message: Scheduled refresh finished successfully. 52 entries refreshed.
+  - record_id: 8104
+    occurred_at: 2026-09-14T09:18:42.870000Z
+    data:
+      Activity: admin-sign-in
+      Unit: sshd.service
+      Identifier: sshd
+      Account: ops-admin
+      SourceIp: 10.10.0.102
+      SourcePort: 54582
+      AuthenticationMethod: publickey
+      Message: Accepted publickey for ops-admin from 10.10.0.102 port 54582 ssh2
+  - record_id: 8105
+    occurred_at: 2026-09-14T09:22:05.202000Z
+    data:
+      Activity: service
+      Unit: reports-api.service
+      Identifier: reports-api
+      Message: Application health check returned ready.

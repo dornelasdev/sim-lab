@@ -19,9 +19,10 @@ uv run simlab tui
 Choose **Start investigation → Prepare case → Open investigation**.
 
 Choose **Corporate activity (offline)** to investigate the original alert in a
-wider activity window with routine Windows sign-ins, share access, and passive
-firewall records from a modeled segmented network. It reuses recorded Wazuh
-rule-test results. See the [corporate activity exercise](docs/corp-activity.md).
+wider activity window with Windows sign-ins and share access, a Linux
+application server's journal, and passive firewall observations across a
+modeled segmented network. It reuses recorded Wazuh rule-test results. See the
+[corporate activity exercise](docs/corp-activity.md).
 
 Start the local manager with `docker compose -f integrations/wazuh/compose.yaml up -d`
 before preparing **Password spray** or **PowerShell triage**.

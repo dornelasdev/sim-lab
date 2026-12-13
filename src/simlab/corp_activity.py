@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 from uuid import uuid5
 
 from simlab.definition import read_yaml
@@ -11,6 +12,11 @@ from simlab.investigation import (
     InvestigationEvidence,
     password_spray_records,
     save_case_evidence,
+)
+from simlab.linux_evidence import (
+    LinuxApplicationHost,
+    LinuxCorporateEnvironment,
+    LinuxJournalEvent,
 )
 from simlab.network_evidence import FirewallFlow, SegmentedCorporateEnvironment
 from simlab.storage import canonical_json
@@ -92,10 +98,12 @@ def prepare_corp_activity_evidence(
         ),
     ]
     environment.hosts.extend(workstations[1:])
-    networked = SegmentedCorporateEnvironment.model_validate(
+    journal = read_yaml(project_root / "routes/corp-activity/linux-journal.yaml")
+    networked = LinuxCorporateEnvironment.model_validate(
         {
             **environment.model_dump(),
             "network": read_yaml(project_root / "environments/corp-lab-network.yaml"),
+            "linux_host": journal["host"],
         }
     )
     sessions = [
@@ -175,6 +183,7 @@ def prepare_corp_activity_evidence(
             evidence.append(_record(event))
 
     evidence.extend(_firewall_evidence(project_root, networked))
+    evidence.extend(_linux_journal_evidence(journal["records"], networked.linux_host))
     evidence.sort(key=lambda item: item.event.occurred_at)
     return save_case_evidence(
         output_root,
@@ -192,6 +201,8 @@ def prepare_corp_activity_evidence(
             "Source process activity and human operator identity are unavailable.",
             "Firewall decisions describe observed network traffic; authentication "
             "outcome and account identity require other evidence.",
+            "APP01 journal coverage is limited to selected application, scheduled-job, "
+            "and SSH authentication records. Session activity is unavailable.",
         ),
     )
 
@@ -232,6 +243,38 @@ def _firewall_evidence(
                     ),
                     documentation=(),
                     notes=("Inert observation from the modeled firewall.",),
+                ),
+            )
+        )
+    return evidence
+
+
+def _linux_journal_evidence(
+    records: list[dict[str, Any]], host: LinuxApplicationHost
+) -> list[InvestigationEvidence]:
+    evidence = []
+    for raw in records:
+        event = LinuxJournalEvent.model_validate({**raw, "computer": host.hostname})
+        reference = uuid5(_CASE_NAMESPACE, canonical_json(event).decode())
+        fields = event.data.model_dump(by_alias=True)
+        evidence.append(
+            InvestigationEvidence(
+                event_instance_id=f"evidence-{reference}",
+                host_id=host.id,
+                event=event,
+                field_provenance=EventFieldProvenance(
+                    derived=frozenset({"system.computer"}),
+                    synthetic=frozenset(
+                        {
+                            *(f"event_data.{name}" for name in fields),
+                            "system.event_id",
+                            "system.channel",
+                            "system.occurred_at",
+                            "system.record_id",
+                        }
+                    ),
+                    documentation=("systemd.journal-fields(7)", "sshd(8)"),
+                    notes=("Selected normalized synthetic journal fields.",),
                 ),
             )
         )

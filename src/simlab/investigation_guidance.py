@@ -1,6 +1,7 @@
 """Read-only analyst orientation, distinct from evidence and author answers."""
 
 from simlab.environment import HostRole
+from simlab.linux_evidence import LinuxCorporateEnvironment
 from simlab.network_evidence import SegmentedCorporateEnvironment
 from simlab.wazuh_evaluation import SavedInvestigation
 
@@ -120,22 +121,44 @@ def investigation_context(investigation: SavedInvestigation) -> str:
         lines.append(
             f"{host.hostname} — {host.ipv4_address}; {roles[host.role]}{suffix}"
         )
+    observed_hosts = [(host.hostname, host.ipv4_address) for host in environment.hosts]
+    linux = (
+        environment.linux_host
+        if isinstance(environment, LinuxCorporateEnvironment)
+        else None
+    )
+    if linux is not None:
+        observed_hosts.append((linux.hostname, linux.ipv4_address))
+        lines.append(
+            f"{linux.hostname} — {linux.ipv4_address} · Linux application server · "
+            f"SSH TCP/{linux.ssh_port}"
+        )
     if isinstance(environment, SegmentedCorporateEnvironment):
         network = environment.network
         lines.extend(("", f"Modeled network observed by {network.firewall_name}"))
         for segment in network.segments:
             members = ", ".join(
-                host.hostname
-                for host in environment.hosts
-                if host.ipv4_address in segment.cidr
+                name for name, address in observed_hosts if address in segment.cidr
             )
             lines.append(f"{segment.id} · {segment.cidr} · {members}")
         lines.extend(
             (
                 "Use the Firewall flow event filter to compare source and "
-                "destination addresses, ports, and event times with Windows records.",
+                "destination addresses, ports, and event times with host records.",
                 "A firewall decision describes traffic. Use host logs for the "
                 "authentication outcome and account.",
+            )
+        )
+    if linux is not None:
+        lines.extend(
+            (
+                "",
+                f"Linux journal on {linux.hostname}",
+                "Selected systemd journal records cover application health, "
+                "a scheduled cache refresh, and SSH authentication.",
+                "Find the SSH record under Linux journal. Its client address and "
+                "port, nearby firewall observations, and the server address and "
+                "listener in inventory help identify the same connection.",
             )
         )
     lines.extend(

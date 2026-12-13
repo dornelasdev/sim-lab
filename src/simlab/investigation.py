@@ -15,6 +15,12 @@ from pydantic import AwareDatetime, Field
 from simlab.authentication import AuthenticationScenario
 from simlab.definition import Definition, Identifier, read_yaml
 from simlab.environment import CorporateEnvironment, load_environment
+from simlab.linux_evidence import (
+    LINUX_JOURNAL_EVENT_ID,
+    LinuxCorporateEnvironment,
+    LinuxJournalEvent,
+    LinuxSshFields,
+)
 from simlab.network_evidence import (
     FIREWALL_EVENT_ID,
     FirewallFlow,
@@ -45,6 +51,10 @@ EXERCISE_LABELS: dict[ExerciseId, str] = {
     "powershell-triage": "PowerShell triage",
     "corp-activity": "Corporate activity (offline)",
 }
+CONTEXT_EVENT_LABELS = {
+    FIREWALL_EVENT_ID: "Firewall flow",
+    LINUX_JOURNAL_EVENT_ID: "Linux journal",
+}
 
 
 class InvestigationEvidence(Definition):
@@ -52,7 +62,7 @@ class InvestigationEvidence(Definition):
 
     event_instance_id: Identifier
     host_id: Identifier
-    event: WindowsSecurityEvent | FirewallFlow
+    event: WindowsSecurityEvent | FirewallFlow | LinuxJournalEvent
     field_provenance: EventFieldProvenance
 
 
@@ -259,12 +269,12 @@ def load_investigation_case(path: str | Path) -> InvestigationCase:
         raise ValueError("case identity does not match its saved evidence")
     verify_directory(root, {**files, "SHA256SUMS": sha256sums(files)})
     inventory = json.loads(files["environment.json"])
-    environment_type = (
-        SegmentedCorporateEnvironment
-        if "network" in inventory
-        else CorporateEnvironment
-    )
-    environment = environment_type.model_validate(inventory)
+    if "linux_host" in inventory:
+        environment = LinuxCorporateEnvironment.model_validate(inventory)
+    elif "network" in inventory:
+        environment = SegmentedCorporateEnvironment.model_validate(inventory)
+    else:
+        environment = CorporateEnvironment.model_validate(inventory)
     evidence = tuple(
         InvestigationEvidence.model_validate_json(line)
         for line in files["events.jsonl"].splitlines()
@@ -298,6 +308,12 @@ def load_investigation_case(path: str | Path) -> InvestigationCase:
             ):
                 raise ValueError("firewall evidence refers to an unknown observer")
             item.event.verify_segments(environment.network)
+        elif isinstance(item.event, LinuxJournalEvent):
+            if not isinstance(environment, LinuxCorporateEnvironment) or (
+                item.host_id != environment.linux_host.id
+                or item.event.computer != environment.linux_host.hostname
+            ):
+                raise ValueError("Linux journal evidence refers to an unknown observer")
         elif item.host_id not in known_hosts:
             raise ValueError("case evidence refers to an unknown inventory host")
     return InvestigationCase(root, manifest, environment, evidence)
@@ -307,6 +323,8 @@ def evidence_account(item: InvestigationEvidence) -> str:
     """Normalize the account for filtering while preserving the raw event elsewhere."""
 
     data = item.event.data
+    if isinstance(data, LinuxSshFields):
+        return data.account
     account = (
         data.subject_user_name
         if isinstance(data, Event4688Data | Event5140Data)
@@ -356,11 +374,11 @@ def parse_investigation_time(value: str, case: InvestigationCase) -> datetime | 
 
 
 def parse_investigation_event_id(value: str) -> int | str | None:
-    """Accept Windows IDs and the typed firewall event filter."""
+    """Accept Windows IDs and named event types."""
 
     if not value:
         return None
-    return value if value == FIREWALL_EVENT_ID else int(value)
+    return value if value in CONTEXT_EVENT_LABELS else int(value)
 
 
 def filter_investigation_evidence(

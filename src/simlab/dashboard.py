@@ -35,6 +35,7 @@ from simlab.investigation import (
     parse_investigation_time,
 )
 from simlab.investigation_guidance import event_notes, investigation_context
+from simlab.linux_evidence import LinuxCorporateEnvironment
 from simlab.network_evidence import SegmentedCorporateEnvironment
 from simlab.wazuh_evaluation import (
     SavedInvestigation,
@@ -190,6 +191,7 @@ def _detail(investigation: SavedInvestigation) -> dict:
         "has_firewall_evidence": isinstance(
             case.environment, SegmentedCorporateEnvironment
         ),
+        "has_linux_evidence": isinstance(case.environment, LinuxCorporateEnvironment),
         "manager_version": investigation.manager_version,
         "evaluated_count": len(evaluated),
         "limitations": case.manifest.limitations,

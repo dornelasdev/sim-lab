@@ -8,9 +8,10 @@ uv run --offline --no-sync simlab prepare corp-activity
 ```
 
 The case supplies a sampled 30-minute slice on 14 September 2026 in UTC. The
-domain controller, workstations, file server, and firewall are modeled assets.
-The timeline contains 105 synthetic Windows records and seven synthetic
-firewall observations. Two genuine Wazuh 4.14.7 rule-test matches
+domain controller, workstations, file server, Linux application server, and
+firewall are modeled assets. The timeline contains 105 synthetic Windows
+records, five synthetic Linux journal records, and nine synthetic firewall
+observations. Two genuine Wazuh 4.14.7 rule-test matches
 are carried over from the original 12 evaluated failure records. New activity
 is available for investigation without being evaluated by a running manager.
 The recorded fixture preserves Wazuh's matching rule fields, timestamps,
@@ -23,7 +24,7 @@ that a share event belongs to a successful network logon, compare
 then verify the account, address and times. A 5140 record is share-level
 evidence. The exercise supplies no individual file-access records.
 
-The Context pane maps workstations to the users segment, `FS01` to servers,
+The Context pane maps workstations to the users segment, `FS01` and `APP01` to servers,
 and `DC01` to infrastructure. For a cross-source pivot, select **Firewall flow**
 and narrow to the alert's source IP and time window. Compare both endpoints,
 ports, and timestamps with the file server's 4625 records. Nearby traffic can
@@ -37,3 +38,24 @@ Preparation reads inert records locally and sends no traffic.
 The recorded Wazuh processing timestamps differ from the exercise timeline.
 Use UTC event timestamps for investigative pivots. Reports can cite any
 supplied record via its stable evidence reference.
+
+## Linux journal pivot
+
+1. In **Evidence**, turn off **Alert evidence only** in the TUI or choose
+   **All events** in the dashboard. Select **Linux journal** and filter the
+   event host to `APP01`. The two scheduled-job records show a cache refresh
+   start and result. The application health entries have their own journal unit.
+2. Open the `sshd.service` record. Record the observer, UTC time, account,
+   source address, and source port. Find `APP01`'s address and modeled SSH
+   listener in **Context**.
+3. Clear the host or account filters. Select **Firewall flow**, set the source
+   IP from the journal, and use **09:18:41–09:18:44 UTC**. Compare the source
+   port, destination address and port, protocol, and time for both candidates.
+   The destination host matters even when flows share a client and destination port.
+
+The Linux records are a normalized sample representing systemd services and
+OpenSSH. The SSH entry supplies the accepted account and authentication method.
+The inventory supplies the server address and listener for the pivot. The
+firewall supplies transport context. The sample has no session commands or
+evidence of who used the account. The scheduled job is represented by its
+messages, and preparation only reads those records.

@@ -36,6 +36,7 @@ from simlab.assessment import (
     save_assessment,
 )
 from simlab.investigation import (
+    CONTEXT_EVENT_LABELS,
     EXERCISE_LABELS,
     InvestigationEvidence,
     evidence_account,
@@ -46,7 +47,8 @@ from simlab.investigation import (
     parse_investigation_time,
 )
 from simlab.investigation_guidance import event_notes, investigation_context
-from simlab.network_evidence import FIREWALL_EVENT_ID, FirewallFields
+from simlab.linux_evidence import LinuxJournalEvent, LinuxSshFields
+from simlab.network_evidence import FirewallFields
 from simlab.wazuh_evaluation import (
     SavedInvestigation,
     earlier_activity_boundary,
@@ -270,7 +272,7 @@ class InvestigationScreen(Screen):
                                     id="case-to",
                                 )
                                 yield Select(
-                                    [("All event IDs", "all")],
+                                    [("All event types", "all")],
                                     value="all",
                                     allow_blank=False,
                                     id="case-event-id",
@@ -482,14 +484,9 @@ class InvestigationScreen(Screen):
             selector.value = "0"
             self.query_one("#case-event-id", Select).set_options(
                 [
-                    ("All event IDs", "all"),
+                    ("All event types", "all"),
                     *(
-                        (
-                            "Firewall flow"
-                            if event_id == FIREWALL_EVENT_ID
-                            else event_id,
-                            event_id,
-                        )
+                        (CONTEXT_EVENT_LABELS.get(event_id, event_id), event_id)
                         for event_id in ids
                     ),
                 ]
@@ -715,6 +712,15 @@ class InvestigationScreen(Screen):
             for item in evidence:
                 payload = item.event.data
                 source, derived = evidence_source_ip(case, item)
+                if isinstance(payload, FirewallFields):
+                    event_status = payload.action
+                elif isinstance(payload, LinuxSshFields):
+                    event_status = "accepted"
+                else:
+                    empty = item.event.event_id in {4104, 4688, 5140} or isinstance(
+                        item.event, LinuxJournalEvent
+                    )
+                    event_status = getattr(payload, "status", "—" if empty else "0x0")
                 table.add_row(
                     "●" if item.event_instance_id in self.selected_evidence else "",
                     item.event.occurred_at.astimezone(UTC).isoformat(
@@ -724,13 +730,7 @@ class InvestigationScreen(Screen):
                     str(item.event.event_id),
                     evidence_account(item) or "—",
                     source + ("*" if derived else ""),
-                    payload.action
-                    if isinstance(payload, FirewallFields)
-                    else getattr(
-                        payload,
-                        "status",
-                        "—" if item.event.event_id in {4104, 4688, 5140} else "0x0",
-                    ),
+                    event_status,
                     key=item.event_instance_id,
                 )
             if evidence:
@@ -803,8 +803,8 @@ class InvestigationScreen(Screen):
         )
         panel.border_subtitle = f"Event {item.event.event_id} | {selection}"
         payload = item.event.data.model_dump(mode="json", by_alias=True)
-        firewall = item.event.event_id == FIREWALL_EVENT_ID
-        title = "Firewall flow" if firewall else f"Windows event {item.event.event_id}"
+        context_label = CONTEXT_EVENT_LABELS.get(str(item.event.event_id))
+        title = context_label or f"Windows event {item.event.event_id}"
         lines = [
             f"{title} · {item.event.computer}",
             f"Event time: {item.event.occurred_at.isoformat()}",
@@ -829,8 +829,12 @@ class InvestigationScreen(Screen):
                     f"Wazuh rule-test match: {rule.get('id', '-')} "
                     f"| level {rule.get('level', '-')}"
                 )
-        fields_label = "Firewall fields" if firewall else "Windows fields"
+        fields_label = context_label or "Windows fields"
+        if context_label:
+            fields_label += " fields"
         lines.extend(("", f"{fields_label} and simulation value origins"))
+        if isinstance(item.event, LinuxJournalEvent):
+            lines.append(f"Source: {item.event.channel} [modeled]")
         if item.event.event_id in {4104, 4688}:
             lines.append(f"Channel: {item.event.channel} [documented]")
         if item.event.event_id == 4104:

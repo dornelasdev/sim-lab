@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 from rich.text import Text
-from textual.widgets import Button, Select, Static
+from textual.widgets import Button, DataTable, Select, Static, TabbedContent
 
 from simlab.investigation_tui import InvestigationScreen
 from simlab.preparation_tui import PreparationScreen
@@ -54,13 +54,34 @@ def test_corporate_activity_prepares_and_opens_in_tui_offline(tmp_path, monkeypa
                 investigation.investigation.case.manifest.exercise_id == "corp-activity"
             )
             assert len(investigation.investigation.alerts) == 2
-            investigation.query_one("#case-event-id", Select).value = "firewall-flow"
+            investigation.query_one(
+                "#case-tabs", TabbedContent
+            ).active = "case-evidence-pane"
+            selector = investigation.query_one("#case-event-id", Select)
+            selector.value = "firewall-flow"
             await pilot.pause()
-            assert len(investigation.visible_evidence) == 7
+            assert len(investigation.visible_evidence) == 9
             details = investigation.query_one("#case-event-details", Static).content
             assert isinstance(details, Text)
             assert "Firewall flow · FW01" in details.plain
             assert "DestinationPort: 445" in details.plain
+            selector.value = "linux-journal"
+            await pilot.pause()
+            assert len(investigation.visible_evidence) == 5
+            table = investigation.query_one("#case-event-table", DataTable)
+            sign_in_row = next(
+                row
+                for row, item in enumerate(investigation.visible_evidence)
+                if item.event.data.activity == "admin-sign-in"
+            )
+            table.move_cursor(row=sign_in_row)
+            await pilot.pause()
+            details = investigation.query_one("#case-event-details", Static).content
+            assert isinstance(details, Text)
+            assert "Linux journal · APP01" in details.plain
+            assert "Source: systemd journal [modeled]" in details.plain
+            assert "Account: ops-admin" in details.plain
+            assert "SourcePort: 54582" in details.plain
 
     asyncio.run(exercise())
 
