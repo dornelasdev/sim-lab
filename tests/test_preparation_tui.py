@@ -86,6 +86,52 @@ def test_corporate_activity_prepares_and_opens_in_tui_offline(tmp_path, monkeypa
     asyncio.run(exercise())
 
 
+def test_corporate_powershell_opens_its_recorded_alert_and_script_pivot(
+    tmp_path, monkeypatch
+):
+    def no_runtime(*args, **kwargs):
+        raise AssertionError("offline preparation must not start a subprocess")
+
+    monkeypatch.setattr("simlab.wazuh_evaluation.subprocess.run", no_runtime)
+
+    async def exercise():
+        app = SimLabApp(PROJECT_ROOT, tmp_path)
+        async with app.run_test(size=(150, 50)) as pilot:
+            preparation = await open_preparation(app, pilot)
+            preparation.query_one(
+                "#preparation-exercise", Select
+            ).value = "corp-powershell"
+            assert await pilot.click("#prepare-case")
+            await pilot.pause()
+            assert preparation.worker is not None
+            await preparation.worker.wait()
+            assert preparation.prepared is not None
+            assert await pilot.click("#prepare-open")
+            await pilot.pause()
+            screen = app.screen
+            assert isinstance(screen, InvestigationScreen)
+            assert screen.investigation is not None
+            assert [alert.rule_id for alert in screen.investigation.alerts] == [
+                "100120"
+            ]
+            status = screen.query_one("#case-alert-details", Static).content
+            assert (
+                isinstance(status, Text) and "recorded rule-test result" in status.plain
+            )
+            screen.query_one("#case-tabs", TabbedContent).active = "case-context-pane"
+            await pilot.pause()
+            button = screen.query_one("#case-pivot-success", Button)
+            assert str(button.label) == "Script blocks"
+            assert await pilot.click("#case-pivot-success")
+            await pilot.pause()
+            assert [item.event.event_id for item in screen.visible_evidence] == [
+                4104,
+                4104,
+            ]
+
+    asyncio.run(exercise())
+
+
 def test_start_investigation_prepares_with_existing_backend_and_opens_exact_run(
     tmp_path, monkeypatch
 ):

@@ -9,7 +9,11 @@ from typing import Annotated, Literal
 from pydantic import AwareDatetime, Field, StringConstraints
 
 from simlab.definition import Definition, Identifier
-from simlab.investigation import evidence_account, evidence_source_ip
+from simlab.investigation import (
+    POWERSHELL_EXERCISES,
+    evidence_account,
+    evidence_source_ip,
+)
 from simlab.network_evidence import FirewallFlow, SegmentedCorporateEnvironment
 from simlab.storage import (
     content_address,
@@ -182,7 +186,7 @@ def render_assessment_report(
     """Render analyst reasoning plus traceable Windows and Wazuh context."""
 
     manifest = investigation.case.manifest
-    powershell = manifest.exercise_id == "powershell-triage"
+    powershell = manifest.exercise_id in POWERSHELL_EXERCISES
     networked = isinstance(
         investigation.case.environment, SegmentedCorporateEnvironment
     )

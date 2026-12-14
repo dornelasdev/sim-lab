@@ -473,7 +473,7 @@ function pivot(field, value) {
 }
 
 function eventPivot() {
-  return active.exercise_id === "powershell-triage" ? 4104 : 4624;
+  return ["powershell-triage", "corp-powershell"].includes(active.exercise_id) ? 4104 : 4624;
 }
 
 function renderAssessmentForm(restored) {

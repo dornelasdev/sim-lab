@@ -19,6 +19,7 @@ from simlab.linux_evidence import (
     LinuxJournalEvent,
 )
 from simlab.network_evidence import FirewallFlow, SegmentedCorporateEnvironment
+from simlab.powershell import powershell_records
 from simlab.storage import canonical_json
 from simlab.telemetry.authentication import EventFieldProvenance
 from simlab.telemetry.windows_security import (
@@ -75,7 +76,76 @@ def prepare_corp_activity_evidence(
 ) -> InvestigationCase:
     """Keep the original event references and add ordinary network sessions."""
 
+    environment, evidence, author_context = _corporate_records(
+        project_root, include_authentication_focus=True
+    )
+    return save_case_evidence(
+        output_root,
+        "corp-activity",
+        "Corporate activity — authentication alert",
+        environment,
+        evidence,
+        author_context,
+        (
+            "A sampled synthetic window from 09:00 to 09:30 UTC; "
+            "host logs are incomplete.",
+            "Wazuh results are recorded from the original failure windows; routine "
+            "activity is context only.",
+            "The share audit records have no individual file-access details.",
+            "Source process activity and human operator identity are unavailable.",
+            "Firewall decisions describe observed network traffic; authentication "
+            "outcome and account identity require other evidence.",
+            "APP01 journal coverage is limited to selected application, scheduled-job, "
+            "and SSH authentication records. Session activity is unavailable.",
+        ),
+    )
+
+
+def prepare_corp_powershell_evidence(
+    project_root: Path, output_root: str | Path
+) -> InvestigationCase:
+    """Include the original endpoint records alongside shared routine activity."""
+
+    environment, evidence, author_context = _corporate_records(
+        project_root, include_authentication_focus=False
+    )
+    _, endpoint, endpoint_context = powershell_records(project_root)
+    evidence.extend(endpoint)
+    evidence.sort(key=lambda item: item.event.occurred_at)
+    return save_case_evidence(
+        output_root,
+        "corp-powershell",
+        "Corporate activity — PowerShell alert on WS01",
+        environment,
+        evidence,
+        [*author_context, *endpoint_context],
+        (
+            "Shared routine telemetry covers a sampled 09:00–09:30 UTC slice. "
+            "Selected WS01 endpoint records resume at 10:20 UTC.",
+            "The WS01 endpoint sample represents Windows PowerShell 5.1 with "
+            "process creation auditing, command-line capture and script block logging.",
+            "The recorded Wazuh test evaluated the two WS01 process creation events. "
+            "Script blocks and routine telemetry are analyst context.",
+            "Script text is inert exercise data. File provenance, delivery, script "
+            "completion and follow-on activity are unavailable.",
+        ),
+    )
+
+
+def _corporate_records(
+    project_root: Path, *, include_authentication_focus: bool
+) -> tuple[
+    LinuxCorporateEnvironment, list[InvestigationEvidence], list[dict[str, str]]
+]:
     environment, evidence, author_context = password_spray_records(project_root)
+    if not include_authentication_focus:
+        evidence = [
+            item for item in evidence if item.event.event_id not in {4625, 4776}
+        ]
+        references = {item.event_instance_id for item in evidence}
+        author_context = [
+            item for item in author_context if item["event_instance_id"] in references
+        ]
     template = next(item.event.data for item in evidence if item.event.event_id == 4624)
     assert isinstance(template, Event4624Data)
     ws = next(host for host in environment.hosts if host.id == "ws01")
@@ -182,39 +252,37 @@ def prepare_corp_activity_evidence(
             )
             evidence.append(_record(event))
 
-    evidence.extend(_firewall_evidence(project_root, networked))
+    evidence.extend(
+        _firewall_evidence(
+            project_root,
+            networked,
+            include_authentication_focus=include_authentication_focus,
+        )
+    )
     evidence.extend(_linux_journal_evidence(journal["records"], networked.linux_host))
     evidence.sort(key=lambda item: item.event.occurred_at)
-    return save_case_evidence(
-        output_root,
-        "corp-activity",
-        "Corporate activity — authentication alert",
-        networked,
-        evidence,
-        author_context,
-        (
-            "A sampled synthetic window from 09:00 to 09:30 UTC; "
-            "host logs are incomplete.",
-            "Wazuh results are recorded from the original failure windows; routine "
-            "activity is context only.",
-            "The share audit records have no individual file-access details.",
-            "Source process activity and human operator identity are unavailable.",
-            "Firewall decisions describe observed network traffic; authentication "
-            "outcome and account identity require other evidence.",
-            "APP01 journal coverage is limited to selected application, scheduled-job, "
-            "and SSH authentication records. Session activity is unavailable.",
-        ),
-    )
+    return networked, evidence, author_context
 
 
 def _firewall_evidence(
-    project_root: Path, environment: SegmentedCorporateEnvironment
+    project_root: Path,
+    environment: SegmentedCorporateEnvironment,
+    *,
+    include_authentication_focus: bool,
 ) -> list[InvestigationEvidence]:
     records = read_yaml(project_root / "routes/corp-activity/firewall.yaml")["flows"]
     network = environment.network
     evidence = []
     for raw in records:
-        event = FirewallFlow.model_validate({**raw, "computer": network.firewall_name})
+        fields = dict(raw)
+        if (
+            fields.pop("authentication_context", False)
+            and not include_authentication_focus
+        ):
+            continue
+        event = FirewallFlow.model_validate(
+            {**fields, "computer": network.firewall_name}
+        )
         event.verify_segments(network)
         reference = uuid5(_CASE_NAMESPACE, canonical_json(event).decode())
         fields = event.data.model_dump(by_alias=True)

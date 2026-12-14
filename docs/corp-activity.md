@@ -1,10 +1,13 @@
 # Corporate activity
 
-Start with **Corporate activity (offline)** in the TUI or dashboard under
-**Prepare investigation**. From the CLI, after installing dependencies:
+Choose **Corporate activity (offline)** for Windows authentication triage or
+**Corporate PowerShell (offline)** for workstation triage. Both are available
+from **Start investigation** in the TUI and **Prepare investigation** in the
+dashboard. From the CLI, after installing dependencies:
 
 ```bash
 uv run --offline --no-sync simlab prepare corp-activity
+uv run --offline --no-sync simlab prepare corp-powershell
 ```
 
 The case supplies a sampled 30-minute slice on 14 September 2026 in UTC. The
@@ -16,6 +19,15 @@ are carried over from the original 12 evaluated failure records. New activity
 is available for investigation without being evaluated by a running manager.
 The recorded fixture preserves Wazuh's matching rule fields, timestamps,
 submitted logs, and correlation history for those records.
+
+The PowerShell case shares 102 routine records with the authentication case,
+with identical timestamps and evidence references. Its four WS01 endpoint
+records retain the original 10:20 UTC timestamps, so the timeline has a
+coverage gap after the morning sample. Rule 100120 comes from the original
+recorded test of the two 4688 records. Use **Script blocks** in Context to find
+the 4104 records and compare observer, PID and event time. The Windows
+authentication failures and their firewall context belong to the separate
+authentication case. Each case saves its own assessment and selected evidence.
 
 Open the alert, then switch to **All events** in Evidence. Try filtering by
 source IP and comparing nearby successes with the failed activity. To verify

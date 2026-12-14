@@ -11,7 +11,7 @@ from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, Select, Static
 from textual.worker import Worker
 
-from simlab.investigation import EXERCISE_LABELS
+from simlab.investigation import EXERCISE_LABELS, OFFLINE_EXERCISES
 from simlab.investigation_tui import InvestigationScreen
 from simlab.wazuh_evaluation import (
     PreparedInvestigation,
@@ -57,8 +57,8 @@ class PreparationScreen(Screen):
                 "Prepare case creates reproducible evidence and collects actual "
                 "Wazuh rule-test results. Then open the investigation to review "
                 "Alert → Evidence → Context → Assessment.\n\n"
-                "Corporate activity opens with recorded Wazuh results. "
-                "The other exercises need the local Wazuh manager:\n"
+                "Both corporate exercises open with recorded Wazuh results. "
+                "The standalone exercises need the local Wazuh manager:\n"
                 "docker compose -f integrations/wazuh/compose.yaml up -d\n\n"
                 "SimLab does not start/stop Docker, change manager configuration, "
                 "or substitute a local detector. Existing cases and reports "
@@ -102,7 +102,7 @@ class PreparationScreen(Screen):
             else prepare_password_spray_investigation
         )
         try:
-            if exercise == "corp-activity":
+            if exercise in OFFLINE_EXERCISES:
                 prepared = await asyncio.to_thread(
                     prepare_investigation, self.project_root, self.output_root, exercise
                 )
@@ -132,7 +132,7 @@ class PreparationScreen(Screen):
                     "Open investigation verifies these saved artifacts. "
                     + (
                         "This exercise uses recorded Wazuh results."
-                        if exercise == "corp-activity"
+                        if exercise in OFFLINE_EXERCISES
                         else "Wazuh can be stopped manually after preparation."
                     )
                 )
@@ -178,10 +178,11 @@ class PreparationScreen(Screen):
         self.app.push_screen(
             GuideScreen(
                 "Starting an investigation",
-                "Corporate activity has recorded results and can be prepared "
-                "offline. Start Docker and the manager for the other exercises. "
+                "Both corporate exercises can be prepared offline with recorded "
+                "results. Start Docker and the manager for standalone exercises. "
                 "The same workflows are available from the CLI: "
                 "uv run simlab prepare corp-activity, "
+                "uv run simlab prepare corp-powershell, "
                 "uv run simlab prepare password-spray or "
                 "uv run simlab prepare powershell-triage.\n\n"
                 "Preparation runs off the UI thread, so the terminal remains "

@@ -45,12 +45,21 @@ from simlab.telemetry.windows_security import (
 )
 
 _CASE_NAMESPACE = UUID("5a40ba31-b510-5594-9e0f-5a16c267a88f")
-ExerciseId = Literal["password-spray", "powershell-triage", "corp-activity"]
+ExerciseId = Literal[
+    "password-spray", "powershell-triage", "corp-activity", "corp-powershell"
+]
 EXERCISE_LABELS: dict[ExerciseId, str] = {
     "password-spray": "Password spray",
     "powershell-triage": "PowerShell triage",
     "corp-activity": "Corporate activity (offline)",
+    "corp-powershell": "Corporate PowerShell (offline)",
 }
+OFFLINE_EXERCISES: frozenset[ExerciseId] = frozenset(
+    {"corp-activity", "corp-powershell"}
+)
+POWERSHELL_EXERCISES: frozenset[ExerciseId] = frozenset(
+    {"powershell-triage", "corp-powershell"}
+)
 CONTEXT_EVENT_LABELS = {
     FIREWALL_EVENT_ID: "Firewall flow",
     LINUX_JOURNAL_EVENT_ID: "Linux journal",

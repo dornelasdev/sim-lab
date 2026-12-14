@@ -7,7 +7,12 @@ from uuid import UUID, uuid5
 from pydantic import AwareDatetime, Field
 
 from simlab.definition import Definition, Identifier, read_yaml
-from simlab.environment import AuditCategory, AuditSetting, load_environment
+from simlab.environment import (
+    AuditCategory,
+    AuditSetting,
+    CorporateEnvironment,
+    load_environment,
+)
 from simlab.investigation import (
     InvestigationCase,
     InvestigationEvidence,
@@ -90,6 +95,31 @@ def prepare_powershell_evidence(
     project_root: str | Path, output_root: str | Path
 ) -> InvestigationCase:
     """Build two process/script pairs on WS01 using the corporate inventory."""
+
+    environment, evidence, author_context = powershell_records(project_root)
+    return save_case_evidence(
+        output_root,
+        "powershell-triage",
+        "Unusual PowerShell launch on WS01",
+        environment,
+        evidence,
+        author_context,
+        (
+            "Synthetic Windows workstation evidence models Windows PowerShell 5.1.",
+            "The case assumes process creation auditing, command-line capture, "
+            "and PowerShell Script Block Logging.",
+            "Only 4688 process creation records are evaluated by Wazuh. "
+            "4104 script blocks are supporting analyst context.",
+            "Script text is inert exercise data. File provenance, email delivery, "
+            "script completion, and subsequent activity are unavailable.",
+        ),
+    )
+
+
+def powershell_records(
+    project_root: str | Path,
+) -> tuple[CorporateEnvironment, list[InvestigationEvidence], list[dict[str, str]]]:
+    """Return the existing workstation records with their original references."""
 
     root = Path(project_root)
     environment = load_environment(root / "environments" / "corp-lab.yaml")
@@ -209,20 +239,4 @@ def prepare_powershell_evidence(
                 {"event_instance_id": identifier, "launch_id": launch.id}
             )
 
-    return save_case_evidence(
-        output_root,
-        "powershell-triage",
-        "Unusual PowerShell launch on WS01",
-        environment,
-        evidence,
-        author_context,
-        (
-            "Synthetic Windows workstation evidence models Windows PowerShell 5.1.",
-            "The case assumes process creation auditing, command-line capture, "
-            "and PowerShell Script Block Logging.",
-            "Only 4688 process creation records are evaluated by Wazuh. "
-            "4104 script blocks are supporting analyst context.",
-            "Script text is inert exercise data. File provenance, email delivery, "
-            "script completion, and subsequent activity are unavailable.",
-        ),
-    )
+    return environment, evidence, author_context

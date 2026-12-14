@@ -38,6 +38,8 @@ from simlab.assessment import (
 from simlab.investigation import (
     CONTEXT_EVENT_LABELS,
     EXERCISE_LABELS,
+    OFFLINE_EXERCISES,
+    POWERSHELL_EXERCISES,
     InvestigationEvidence,
     evidence_account,
     evidence_source_ip,
@@ -526,10 +528,10 @@ class InvestigationScreen(Screen):
             return
         loaded = self.investigation
         alert = loaded.alerts[self.alert_index]
-        powershell = loaded.case.manifest.exercise_id == "powershell-triage"
+        powershell = loaded.case.manifest.exercise_id in POWERSHELL_EXERCISES
         result_label = (
             "recorded rule-test result"
-            if loaded.case.manifest.exercise_id == "corp-activity"
+            if loaded.case.manifest.exercise_id in OFFLINE_EXERCISES
             else "rule-test result"
         )
         self.query_one(
@@ -632,7 +634,7 @@ class InvestigationScreen(Screen):
             else:
                 self.query_one("#case-event-id", Select).value = (
                     "4104"
-                    if loaded.case.manifest.exercise_id == "powershell-triage"
+                    if loaded.case.manifest.exercise_id in POWERSHELL_EXERCISES
                     else "4624"
                 )
         self.query_one("#case-tabs", TabbedContent).active = "case-evidence-pane"

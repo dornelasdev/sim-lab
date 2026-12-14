@@ -12,6 +12,8 @@ from pydantic import AwareDatetime, Field
 
 from simlab.definition import Definition, Identifier
 from simlab.investigation import (
+    OFFLINE_EXERCISES,
+    POWERSHELL_EXERCISES,
     ExerciseId,
     InvestigationCase,
     InvestigationEvidence,
@@ -101,7 +103,7 @@ def earlier_activity_boundary(
 ) -> datetime:
     """Use the spray window start or the endpoint alert's own event time."""
 
-    if investigation.case.manifest.exercise_id == "powershell-triage":
+    if investigation.case.manifest.exercise_id in POWERSHELL_EXERCISES:
         return alert.evidence_started_at
     return next(
         window.evidence_started_at
@@ -222,7 +224,7 @@ def prepare_powershell_investigation(
 def _evaluation_windows(
     case: InvestigationCase,
 ) -> tuple[tuple[InvestigationEvidence, ...], ...]:
-    if case.manifest.exercise_id == "powershell-triage":
+    if case.manifest.exercise_id in POWERSHELL_EXERCISES:
         return (tuple(item for item in case.evidence if item.event.event_id == 4688),)
     return failure_evaluation_windows(case)
 
@@ -235,8 +237,8 @@ def prepare_investigation(
     """Generate an exercise, submit its eligible records, and save Wazuh output."""
 
     root = Path(project_root).resolve()
-    if exercise_id == "corp-activity":
-        return _prepare_corp_activity(root, output_root)
+    if exercise_id in OFFLINE_EXERCISES:
+        return _prepare_corporate_case(root, output_root, exercise_id)
     if exercise_id == "powershell-triage":
         case = prepare_powershell_evidence(root, output_root)
         rules = "simlab_powershell_triage.xml"
@@ -314,22 +316,36 @@ def prepare_investigation(
     return _save_evaluation(case, output_root, windows, alerts, evaluation_details)
 
 
-def _prepare_corp_activity(
-    root: Path, output_root: str | Path
+def _prepare_corporate_case(
+    root: Path, output_root: str | Path, exercise_id: ExerciseId
 ) -> PreparedInvestigation:
-    from simlab.corp_activity import prepare_corp_activity_evidence
+    from simlab.corp_activity import (
+        prepare_corp_activity_evidence,
+        prepare_corp_powershell_evidence,
+    )
 
-    fixture_path = root / "routes" / "corp-activity" / "wazuh-baseline.json"
+    powershell = exercise_id in POWERSHELL_EXERCISES
+    fixture_name = "wazuh-powershell.json" if powershell else "wazuh-baseline.json"
+    fixture_path = root / "routes" / "corp-activity" / fixture_name
     fixture = json.loads(fixture_path.read_bytes())
     if fixture["manager_version"] != WAZUH_MANAGER_VERSION:
         raise ValueError(
             "recorded Wazuh evaluation uses an unsupported manager version"
         )
     windows = tuple(WazuhEvaluationWindow.model_validate(w) for w in fixture["windows"])
-    case = prepare_corp_activity_evidence(root, output_root)
+    prepare = (
+        prepare_corp_powershell_evidence
+        if powershell
+        else prepare_corp_activity_evidence
+    )
+    case = prepare(root, output_root)
     alerts = _verify_evaluation_windows(case, windows)
-    if {alert.rule_id for alert in alerts} != {"100101", "100111"}:
-        raise ValueError("recorded Wazuh results lack the original spray matches")
+    expected_rules = {"100120"} if powershell else {"100101", "100111"}
+    if (
+        len(alerts) != len(expected_rules)
+        or {a.rule_id for a in alerts} != expected_rules
+    ):
+        raise ValueError("recorded Wazuh results disagree with the original matches")
     evaluation_details = {
         "replay_strategy": fixture["replay_strategy"],
         "runtime_file_sha256": fixture["runtime_file_sha256"],
@@ -337,7 +353,10 @@ def _prepare_corp_activity(
         "recorded_source_evaluation_id": fixture["evaluation_id"],
         "limitations": (
             *fixture["limitations"][:3],
-            "Recorded evaluation of the original failure windows. "
+            "Recorded evaluation of the two WS01 process events. "
+            "Shared routine telemetry is supplied as context."
+            if powershell
+            else "Recorded evaluation of the original failure windows. "
             "The expanded activity window was not submitted to Wazuh.",
         ),
     }

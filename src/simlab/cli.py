@@ -67,6 +67,7 @@ def _run_web(arguments: argparse.Namespace) -> int:
 
 
 def _prepare_investigation(arguments: argparse.Namespace) -> int:
+    from simlab.investigation import OFFLINE_EXERCISES
     from simlab.wazuh_evaluation import prepare_investigation
 
     output_root = arguments.output_root or arguments.project_root / "outputs"
@@ -75,7 +76,9 @@ def _prepare_investigation(arguments: argparse.Namespace) -> int:
     )
     print(f"Case evidence: {prepared.case.path}")
     source = (
-        " (recorded rule-test results)" if arguments.exercise == "corp-activity" else ""
+        " (recorded rule-test results)"
+        if arguments.exercise in OFFLINE_EXERCISES
+        else ""
     )
     print(f"Wazuh evaluation{source}: {prepared.evaluation_path}")
     print(

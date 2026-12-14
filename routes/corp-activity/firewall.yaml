@@ -4,18 +4,23 @@ flows:
     occurred_at: 2026-09-14T09:09:36.950000Z
     data: {SourceIp: 10.10.0.101, SourcePort: 52238, DestinationIp: 10.10.0.20, DestinationPort: 445, Protocol: TCP, Action: allow, SourceSegment: users, DestinationSegment: servers}
   - record_id: 7302
+    authentication_context: true
     occurred_at: 2026-09-14T09:09:59.984000Z
     data: {SourceIp: 10.10.0.101, SourcePort: 58490, DestinationIp: 10.10.0.20, DestinationPort: 445, Protocol: TCP, Action: allow, SourceSegment: users, DestinationSegment: servers}
   - record_id: 7303
+    authentication_context: true
     occurred_at: 2026-09-14T09:14:59.978000Z
     data: {SourceIp: 10.10.0.101, SourcePort: 59361, DestinationIp: 10.10.0.10, DestinationPort: 445, Protocol: TCP, Action: deny, SourceSegment: users, DestinationSegment: infrastructure}
   - record_id: 7304
+    authentication_context: true
     occurred_at: 2026-09-14T09:14:59.989000Z
     data: {SourceIp: 10.10.0.101, SourcePort: 59360, DestinationIp: 10.10.0.20, DestinationPort: 445, Protocol: TCP, Action: allow, SourceSegment: users, DestinationSegment: servers}
   - record_id: 7305
+    authentication_context: true
     occurred_at: 2026-09-14T09:15:06.990000Z
     data: {SourceIp: 10.10.0.101, SourcePort: 62446, DestinationIp: 10.10.0.20, DestinationPort: 445, Protocol: TCP, Action: allow, SourceSegment: users, DestinationSegment: servers}
   - record_id: 7306
+    authentication_context: true
     occurred_at: 2026-09-14T09:15:18.990000Z
     data: {SourceIp: 10.10.0.101, SourcePort: 55848, DestinationIp: 10.10.0.20, DestinationPort: 445, Protocol: TCP, Action: allow, SourceSegment: users, DestinationSegment: servers}
   - record_id: 7307

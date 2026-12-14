@@ -18,11 +18,11 @@ uv run simlab tui
 
 Choose **Start investigation → Prepare case → Open investigation**.
 
-Choose **Corporate activity (offline)** to investigate the original alert in a
-wider activity window with Windows sign-ins and share access, a Linux
-application server's journal, and passive firewall observations across a
-modeled segmented network. It reuses recorded Wazuh rule-test results. See the
-[corporate activity exercise](docs/corp-activity.md).
+Choose **Corporate activity (offline)** for the Windows authentication alert or
+**Corporate PowerShell (offline)** for the workstation alert. Both cases share
+routine Windows, Linux, and firewall records from the same corporate
+environment. Each case has its own evidence scope, recorded Wazuh rule-test
+results, and assessment. See the [corporate activity guide](docs/corp-activity.md).
 
 Start the local manager with `docker compose -f integrations/wazuh/compose.yaml up -d`
 before preparing **Password spray** or **PowerShell triage**.
@@ -55,6 +55,7 @@ For command-line preparation:
 uv run simlab prepare password-spray
 uv run simlab prepare powershell-triage
 uv run simlab prepare corp-activity
+uv run simlab prepare corp-powershell
 ```
 
 Docker startup/shutdown stays manual. When finished evaluating:
@@ -80,7 +81,7 @@ assessment** saves your disposition, notes, and selected evidence to the same
 verified report format used by the TUI. Reopening that evaluation restores the
 latest saved assessment. The dashboard prompts before discarding edits.
 
-**Prepare investigation** offers the same three exercises as the TUI. Saved
+**Prepare investigation** offers the same exercises as the TUI. Saved
 investigations and reports open with Docker stopped.
 Use `--output-root` for another saved output directory or `--port` to change the
 loopback port. Press Ctrl+C to stop the server.
@@ -117,8 +118,8 @@ Failed-Kerberos generator coverage remains under `tests/fixtures/`; it is not
 another selectable investigation.
 
 Cases, evaluations, and analyst assessments are generated locally. A fresh
-checkout starts with no saved investigations. Corporate activity includes the
-recorded Wazuh results needed to prepare its case offline.
+checkout starts with no saved investigations. Both corporate exercises ship
+the recorded Wazuh results needed for offline preparation.
 `outputs/` and `local-notes/` are Git-ignored;
 personal exercise notes and saved answers are not required to run the lab.
 

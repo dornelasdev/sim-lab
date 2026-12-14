@@ -1,0 +1,52 @@
+{
+  "evaluation_id": "evaluation-5146b1457521e32e900ba85f2c9d3fa5cf248d2f66556456f5dc02ce2f672f8c",
+  "manager_version": "4.14.7",
+  "runtime_file_sha256": {
+    "/var/ossec/etc/rules/simlab_powershell_triage.xml": "92010a55b924559a4bce86cc8946d8e47bd6e937a6c7570d51ec482287537446",
+    "/var/ossec/ruleset/rules/0575-win-base_rules.xml": "ee8d25b622ac64426562f71dcbf9913fa47600073ab4cd910cf8f3fc79133b7f"
+  },
+  "bridge_sha256": "d134ae11a904421d10793a4e086452bccf2c61d729eb30aa33aeec7a6b23eec5",
+  "replay_strategy": "process_creation_rule_test",
+  "limitations": [
+    "Rule-test results are not persisted Wazuh dashboard alerts.",
+    "Only the two 4688 process creation records were evaluated.",
+    "Join 4104 context by host, PID, and event time during investigation."
+  ],
+  "windows": [
+    {
+      "evidence_ended_at": "2026-09-14T10:20:30+00:00",
+      "evidence_started_at": "2026-09-14T10:20:00+00:00",
+      "results": [
+        {
+          "event_instance_id": "evidence-85a9434e-aa4f-56c5-aedf-8b0faffefc14",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"commandLine\":\"\\\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\\\" -File \\\"C:\\\\Corp\\\\IT\\\\ClockCheck.ps1\\\"\",\"mandatoryLabel\":\"S-1-16-8192\",\"newProcessId\":\"0x1658\",\"newProcessName\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"parentProcessName\":\"C:\\\\Windows\\\\explorer.exe\",\"processId\":\"0xb48\",\"subjectDomainName\":\"CORP\",\"subjectLogonId\":\"0x57c29\",\"subjectUserName\":\"alice\",\"subjectUserSid\":\"S-1-5-21-1111111111-2222222222-3333333333-1101\",\"targetDomainName\":\"-\",\"targetLogonId\":\"0x0\",\"targetUserName\":\"-\",\"targetUserSid\":\"S-1-0-0\",\"tokenElevationType\":\"%%1938\"},\"system\":{\"channel\":\"Security\",\"computer\":\"ws01.corp.lab\",\"eventID\":\"4688\",\"eventRecordID\":\"4001\",\"keywords\":\"0x8020000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_SUCCESS\",\"systemTime\":\"2026-09-14T10:20:00Z\",\"task\":\"13312\",\"threadID\":\"0\",\"version\":\"2\"}}}",
+            "rule": {
+              "id": "100119",
+              "level": 1,
+              "description": "SimLab: Windows PowerShell process creation"
+            },
+            "timestamp": "2026-11-30T16:26:07.684000Z"
+          },
+          "processed_at": "2026-11-30T16:26:07.686897+00:00",
+          "would_alert": false
+        },
+        {
+          "event_instance_id": "evidence-a33b6964-6858-50d6-af79-59e2c512a1b7",
+          "output": {
+            "full_log": "{\"win\":{\"eventdata\":{\"commandLine\":\"\\\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\\\" -File \\\"C:\\\\Users\\\\alice\\\\Downloads\\\\Review.ps1\\\"\",\"mandatoryLabel\":\"S-1-16-8192\",\"newProcessId\":\"0x16c0\",\"newProcessName\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"parentProcessName\":\"C:\\\\Program Files\\\\Microsoft Office\\\\root\\\\Office16\\\\WINWORD.EXE\",\"processId\":\"0x102c\",\"subjectDomainName\":\"CORP\",\"subjectLogonId\":\"0x57c29\",\"subjectUserName\":\"alice\",\"subjectUserSid\":\"S-1-5-21-1111111111-2222222222-3333333333-1101\",\"targetDomainName\":\"-\",\"targetLogonId\":\"0x0\",\"targetUserName\":\"-\",\"targetUserSid\":\"S-1-0-0\",\"tokenElevationType\":\"%%1938\"},\"system\":{\"channel\":\"Security\",\"computer\":\"ws01.corp.lab\",\"eventID\":\"4688\",\"eventRecordID\":\"4002\",\"keywords\":\"0x8020000000000000\",\"level\":\"0\",\"opcode\":\"0\",\"processID\":\"0\",\"providerGuid\":\"{54849625-5478-4994-A5BA-3E3B0328C30D}\",\"providerName\":\"Microsoft-Windows-Security-Auditing\",\"severityValue\":\"AUDIT_SUCCESS\",\"systemTime\":\"2026-09-14T10:20:30Z\",\"task\":\"13312\",\"threadID\":\"0\",\"version\":\"2\"}}}",
+            "rule": {
+              "id": "100120",
+              "level": 8,
+              "description": "SimLab: Microsoft Word launched Windows PowerShell on ws01.corp.lab"
+            },
+            "timestamp": "2026-11-30T16:26:07.687000Z"
+          },
+          "processed_at": "2026-11-30T16:26:07.687166+00:00",
+          "would_alert": true
+        }
+      ],
+      "window_id": "window-1"
+    }
+  ]
+}

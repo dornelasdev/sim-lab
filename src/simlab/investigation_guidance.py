@@ -1,6 +1,7 @@
 """Read-only analyst orientation, distinct from evidence and author answers."""
 
 from simlab.environment import HostRole
+from simlab.investigation import POWERSHELL_EXERCISES
 from simlab.linux_evidence import LinuxCorporateEnvironment
 from simlab.network_evidence import SegmentedCorporateEnvironment
 from simlab.wazuh_evaluation import SavedInvestigation
@@ -59,7 +60,10 @@ POWERSHELL_EVENT_NOTES = (
 
 
 def event_notes(investigation: SavedInvestigation | None) -> str:
-    if investigation and investigation.case.manifest.exercise_id == "powershell-triage":
+    if (
+        investigation
+        and investigation.case.manifest.exercise_id in POWERSHELL_EXERCISES
+    ):
         return POWERSHELL_EVENT_NOTES
     if investigation and investigation.case.manifest.exercise_id == "corp-activity":
         return (
@@ -75,40 +79,52 @@ def investigation_context(investigation: SavedInvestigation) -> str:
     """Explain supplied inventory and investigation boundaries without a verdict."""
 
     environment = investigation.case.environment
-    if investigation.case.manifest.exercise_id == "powershell-triage":
-        return "\n".join(
+    exercise_id = investigation.case.manifest.exercise_id
+    powershell = exercise_id in POWERSHELL_EXERCISES
+    if powershell:
+        lines = [
+            "Analyst brief — Windows workstation triage",
+            "",
+            "A process creation match on WS01 needs review. Compare the "
+            "two PowerShell launches and check which parent and script "
+            "the supplied events support.",
+            "",
+            "Earlier activity shows what happened before the matched launch. "
+            "Script blocks focuses on the 4104 records. Use All events "
+            "to compare both channels on the same timeline.",
+            "",
+            "Record what you can establish from host, time, process IDs, "
+            "and script text. Think about what would establish how the "
+            "script arrived and whether the activity was authorized.",
+            "",
+            *investigation.case.manifest.limitations,
+        ]
+        if exercise_id == "powershell-triage":
+            return "\n".join(lines)
+        lines.extend(
             (
-                "Analyst brief — Windows workstation triage",
                 "",
-                "A process creation match on WS01 needs review. Compare the "
-                "two PowerShell launches and check which parent and script "
-                "the supplied events support.",
+                "Both corporate cases share the routine records in the morning slice. "
+                "Use the endpoint records around 10:20 UTC for the PowerShell pivot.",
                 "",
-                "Earlier activity shows what happened before the matched launch. "
-                "Script blocks focuses on the 4104 records. Use All events "
-                "to compare both channels on the same timeline.",
-                "",
-                "Record what you can establish from host, time, process IDs, "
-                "and script text. Think about what would establish how the "
-                "script arrived and whether the activity was authorized.",
-                "",
-                *investigation.case.manifest.limitations,
+                "Saved environment",
             )
         )
+    else:
+        lines = [
+            "Analyst brief — inventory context, not event evidence",
+            "",
+            "Your task is to triage unexplained authentication activity. Establish "
+            "what the records show, compare related activity, and decide what "
+            "explanation or additional evidence you would need before closing.",
+            "",
+            "Saved environment",
+        ]
     roles = {
         HostRole.DOMAIN_CONTROLLER: "domain controller / domain authentication",
         HostRole.WORKSTATION: "Windows workstation",
         HostRole.MEMBER_SERVER: "domain member server",
     }
-    lines = [
-        "Analyst brief — inventory context, not event evidence",
-        "",
-        "Your task is to triage unexplained authentication activity. Establish "
-        "what the records show, compare related activity, and decide what "
-        "explanation or additional evidence you would need before closing.",
-        "",
-        "Saved environment",
-    ]
     for domain in environment.domains:
         lines.append(f"Domain: {domain.netbios_name} ({domain.dns_name})")
     for host in environment.hosts:
@@ -161,6 +177,8 @@ def investigation_context(investigation: SavedInvestigation) -> str:
                 "listener in inventory help identify the same connection.",
             )
         )
+    if powershell:
+        return "\n".join(lines)
     lines.extend(
         (
             "Known domain identities: "
