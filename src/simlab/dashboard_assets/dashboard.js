@@ -243,8 +243,8 @@ function renderMatch() {
   get("pivot-source").disabled = !alert?.source_ip;
   get("pivot-earlier").disabled = !alert?.has_earlier_activity;
   const pivotButton = get("pivot-success");
-  pivotButton.textContent = eventPivot() === 4104 ? "Script blocks" : "Successful logons";
-  pivotButton.disabled = !active.evidence.some((event) => event.event_id === eventPivot());
+  pivotButton.textContent = active.context_pivot.label;
+  pivotButton.disabled = !active.evidence.some((event) => event.event_id === active.context_pivot.event_id);
   const panel = get("match-detail");
   if (!alert) {
     panel.replaceChildren(element("p", "No rule-test matches in this evaluation.", "muted"));
@@ -268,7 +268,7 @@ function renderTimeline() {
       event.account, event.host, event.event_id, event.source_ip, utc(event.occurred_at),
       eventNames[event.event_id], event.fields.DestinationIp, event.fields.Action,
       event.fields.ShareName, event.fields.TargetLogonId, event.fields.SubjectLogonId,
-      event.fields.Unit, event.fields.Identifier, event.fields.Activity,
+      event.fields.Unit, event.fields.Identifier, event.fields.Activity, event.fields.Resource,
     ]
       .join(" ").toLowerCase();
     return terms.every((term) => haystack.includes(term));
@@ -470,10 +470,6 @@ function pivot(field, value) {
   get("evidence").scrollIntoView();
   get("event-search").focus({ preventScroll: true });
   applyFilters();
-}
-
-function eventPivot() {
-  return ["powershell-triage", "corp-powershell"].includes(active.exercise_id) ? 4104 : 4624;
 }
 
 function renderAssessmentForm(restored) {
@@ -683,7 +679,7 @@ get("clear-filters").addEventListener("click", () => {
 });
 get("pivot-source").addEventListener("click", () => pivot("source_ip", selectedMatch().source_ip));
 get("pivot-earlier").addEventListener("click", () => pivot("to", selectedMatch().earlier_through));
-get("pivot-success").addEventListener("click", () => pivot("event_id", String(eventPivot())));
+get("pivot-success").addEventListener("click", () => pivot("event_id", String(active.context_pivot.event_id)));
 get("assessment-form").addEventListener("input", updateAssessmentState);
 get("assessment-form").addEventListener("submit", saveDraft);
 get("load-assessment").addEventListener("click", reloadAssessment);

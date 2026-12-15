@@ -60,6 +60,12 @@ POWERSHELL_EVENT_NOTES = (
 
 
 def event_notes(investigation: SavedInvestigation | None) -> str:
+    if investigation and investigation.case.manifest.exercise_id == "branch-review":
+        return (
+            "4688 records process creation, including the parent, account and command "
+            "line when captured. Review service and firewall evidence by observer, "
+            "event time and network endpoints. The sample has no script-block records."
+        )
     if (
         investigation
         and investigation.case.manifest.exercise_id in POWERSHELL_EXERCISES
@@ -80,8 +86,20 @@ def investigation_context(investigation: SavedInvestigation) -> str:
 
     environment = investigation.case.environment
     exercise_id = investigation.case.manifest.exercise_id
+    branch = exercise_id == "branch-review"
     powershell = exercise_id in POWERSHELL_EXERCISES
-    if powershell:
+    if branch:
+        lines = [
+            "Analyst brief — branch workstation triage",
+            "",
+            "Review the recorded process alert, then use the branch inventory "
+            "and available service and firewall records to test your explanation.",
+            "",
+            *investigation.case.manifest.limitations,
+            "",
+            "Saved environment",
+        ]
+    elif powershell:
         lines = [
             "Analyst brief — Windows workstation triage",
             "",
@@ -145,10 +163,12 @@ def investigation_context(investigation: SavedInvestigation) -> str:
     )
     if linux is not None:
         observed_hosts.append((linux.hostname, linux.ipv4_address))
-        lines.append(
-            f"{linux.hostname} — {linux.ipv4_address} · Linux application server · "
-            f"SSH TCP/{linux.ssh_port}"
+        service = (
+            "Linux service gateway"
+            if branch
+            else (f"Linux application server · SSH TCP/{linux.ssh_port}")
         )
+        lines.append(f"{linux.hostname} — {linux.ipv4_address} · {service}")
     if isinstance(environment, SegmentedCorporateEnvironment):
         network = environment.network
         lines.extend(("", f"Modeled network observed by {network.firewall_name}"))
@@ -165,7 +185,7 @@ def investigation_context(investigation: SavedInvestigation) -> str:
                 "authentication outcome and account.",
             )
         )
-    if linux is not None:
+    if linux is not None and not branch:
         lines.extend(
             (
                 "",

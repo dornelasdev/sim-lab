@@ -7,7 +7,7 @@ assessment without running a complete Active Directory environment.
 ## Setup
 
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/). Once dependencies
-are installed, Corporate activity and review of saved investigations work offline.
+are installed, exercises marked offline and saved investigations work offline.
 
 ```bash
 uv sync
@@ -23,6 +23,9 @@ Choose **Corporate activity (offline)** for the Windows authentication alert or
 routine Windows, Linux, and firewall records from the same corporate
 environment. Each case has its own evidence scope, recorded Wazuh rule-test
 results, and assessment. See the [corporate activity guide](docs/corp-activity.md).
+
+Choose **Branch office (offline)** to investigate a workstation alert with a
+different inventory and logging coverage. See the [branch office guide](docs/branch-office.md).
 
 Start the local manager with `docker compose -f integrations/wazuh/compose.yaml up -d`
 before preparing **Password spray** or **PowerShell triage**.
@@ -56,6 +59,7 @@ uv run simlab prepare password-spray
 uv run simlab prepare powershell-triage
 uv run simlab prepare corp-activity
 uv run simlab prepare corp-powershell
+uv run simlab prepare branch-review
 ```
 
 Docker startup/shutdown stays manual. When finished evaluating:
@@ -73,7 +77,7 @@ Open saved investigations with `uv run simlab web` and click the terminal link
 in supported terminals. You can also open `http://127.0.0.1:8765` directly.
 Select an evaluation, switch between its Wazuh rule-test
 matches, and filter the evidence timeline by account, host, event ID, IP, or UTC
-time. **Context** offers source, earlier activity, and successful-logon pivots.
+time. **Context** offers evidence pivots based on the open case.
 Select a row to inspect its source fields and copy its evidence reference.
 
 Use **Add to shortlist** to collect evidence for the assessment. **Save
@@ -118,7 +122,7 @@ Failed-Kerberos generator coverage remains under `tests/fixtures/`; it is not
 another selectable investigation.
 
 Cases, evaluations, and analyst assessments are generated locally. A fresh
-checkout starts with no saved investigations. Both corporate exercises ship
+checkout starts with no saved investigations. Offline exercises ship
 the recorded Wazuh results needed for offline preparation.
 `outputs/` and `local-notes/` are Git-ignored;
 personal exercise notes and saved answers are not required to run the lab.

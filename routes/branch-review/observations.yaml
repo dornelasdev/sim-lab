@@ -1,0 +1,53 @@
+# Selected synthetic records. No network or application operations are performed.
+journal:
+  - record_id: 9101
+    occurred_at: 2026-09-14T10:19:36Z
+    data:
+      Activity: service
+      Unit: review-gateway.service
+      Identifier: review-gateway
+      Message: Gateway health check returned ready.
+  - record_id: 9102
+    occurred_at: 2026-09-14T10:20:32.200000Z
+    data:
+      Activity: service-request
+      Unit: review-gateway.service
+      Identifier: review-gateway
+      SourceIp: 10.24.10.12
+      SourcePort: 53961
+      Resource: Review.ps1
+      Message: Accepted client metadata for a document review check-in.
+  - record_id: 9103
+    occurred_at: 2026-09-14T10:20:33.150000Z
+    data:
+      Activity: service-request
+      Unit: review-gateway.service
+      Identifier: review-gateway
+      SourceIp: 10.24.10.11
+      SourcePort: 53960
+      Resource: Review.ps1
+      Message: Accepted client metadata for a document review check-in.
+
+flows:
+  - record_id: 9201
+    occurred_at: 2026-09-14T10:20:31.300000Z
+    data:
+      SourceIp: 10.24.10.12
+      SourcePort: 53961
+      DestinationIp: 10.24.20.21
+      DestinationPort: 443
+      Protocol: TCP
+      Action: allow
+      SourceSegment: users
+      DestinationSegment: servers
+  - record_id: 9202
+    occurred_at: 2026-09-14T10:20:32.350000Z
+    data:
+      SourceIp: 10.24.10.11
+      SourcePort: 53960
+      DestinationIp: 10.24.20.21
+      DestinationPort: 443
+      Protocol: TCP
+      Action: allow
+      SourceSegment: users
+      DestinationSegment: servers

@@ -253,26 +253,21 @@ def _corporate_records(
             evidence.append(_record(event))
 
     evidence.extend(
-        _firewall_evidence(
-            project_root,
+        firewall_evidence(
+            _corporate_flows(project_root, include_authentication_focus),
             networked,
-            include_authentication_focus=include_authentication_focus,
         )
     )
-    evidence.extend(_linux_journal_evidence(journal["records"], networked.linux_host))
+    evidence.extend(linux_journal_evidence(journal["records"], networked.linux_host))
     evidence.sort(key=lambda item: item.event.occurred_at)
     return networked, evidence, author_context
 
 
-def _firewall_evidence(
-    project_root: Path,
-    environment: SegmentedCorporateEnvironment,
-    *,
-    include_authentication_focus: bool,
-) -> list[InvestigationEvidence]:
+def _corporate_flows(
+    project_root: Path, include_authentication_focus: bool
+) -> list[dict[str, Any]]:
     records = read_yaml(project_root / "routes/corp-activity/firewall.yaml")["flows"]
-    network = environment.network
-    evidence = []
+    selected = []
     for raw in records:
         fields = dict(raw)
         if (
@@ -280,6 +275,16 @@ def _firewall_evidence(
             and not include_authentication_focus
         ):
             continue
+        selected.append(fields)
+    return selected
+
+
+def firewall_evidence(
+    records: list[dict[str, Any]], environment: SegmentedCorporateEnvironment
+) -> list[InvestigationEvidence]:
+    network = environment.network
+    evidence = []
+    for fields in records:
         event = FirewallFlow.model_validate(
             {**fields, "computer": network.firewall_name}
         )
@@ -317,7 +322,7 @@ def _firewall_evidence(
     return evidence
 
 
-def _linux_journal_evidence(
+def linux_journal_evidence(
     records: list[dict[str, Any]], host: LinuxApplicationHost
 ) -> list[InvestigationEvidence]:
     evidence = []

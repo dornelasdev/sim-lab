@@ -57,7 +57,7 @@ class PreparationScreen(Screen):
                 "Prepare case creates reproducible evidence and collects actual "
                 "Wazuh rule-test results. Then open the investigation to review "
                 "Alert → Evidence → Context → Assessment.\n\n"
-                "Both corporate exercises open with recorded Wazuh results. "
+                "Offline exercises open with recorded Wazuh results. "
                 "The standalone exercises need the local Wazuh manager:\n"
                 "docker compose -f integrations/wazuh/compose.yaml up -d\n\n"
                 "SimLab does not start/stop Docker, change manager configuration, "
@@ -178,11 +178,12 @@ class PreparationScreen(Screen):
         self.app.push_screen(
             GuideScreen(
                 "Starting an investigation",
-                "Both corporate exercises can be prepared offline with recorded "
+                "Exercises marked offline can be prepared with recorded "
                 "results. Start Docker and the manager for standalone exercises. "
                 "The same workflows are available from the CLI: "
                 "uv run simlab prepare corp-activity, "
                 "uv run simlab prepare corp-powershell, "
+                "uv run simlab prepare branch-review, "
                 "uv run simlab prepare password-spray or "
                 "uv run simlab prepare powershell-triage.\n\n"
                 "Preparation runs off the UI thread, so the terminal remains "

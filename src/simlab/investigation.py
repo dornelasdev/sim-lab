@@ -46,24 +46,39 @@ from simlab.telemetry.windows_security import (
 
 _CASE_NAMESPACE = UUID("5a40ba31-b510-5594-9e0f-5a16c267a88f")
 ExerciseId = Literal[
-    "password-spray", "powershell-triage", "corp-activity", "corp-powershell"
+    "password-spray",
+    "powershell-triage",
+    "corp-activity",
+    "corp-powershell",
+    "branch-review",
 ]
 EXERCISE_LABELS: dict[ExerciseId, str] = {
     "password-spray": "Password spray",
     "powershell-triage": "PowerShell triage",
     "corp-activity": "Corporate activity (offline)",
     "corp-powershell": "Corporate PowerShell (offline)",
+    "branch-review": "Branch office (offline)",
 }
 OFFLINE_EXERCISES: frozenset[ExerciseId] = frozenset(
-    {"corp-activity", "corp-powershell"}
+    {"corp-activity", "corp-powershell", "branch-review"}
 )
 POWERSHELL_EXERCISES: frozenset[ExerciseId] = frozenset(
-    {"powershell-triage", "corp-powershell"}
+    {"powershell-triage", "corp-powershell", "branch-review"}
 )
 CONTEXT_EVENT_LABELS = {
     FIREWALL_EVENT_ID: "Firewall flow",
     LINUX_JOURNAL_EVENT_ID: "Linux journal",
 }
+
+
+def context_record_pivot(exercise_id: ExerciseId) -> tuple[int | str, str]:
+    """Choose the evidence pivot for the available context in this exercise."""
+
+    if exercise_id == "branch-review":
+        return LINUX_JOURNAL_EVENT_ID, "Service journal"
+    if exercise_id in POWERSHELL_EXERCISES:
+        return 4104, "Script blocks"
+    return 4624, "Successful logons"
 
 
 class InvestigationEvidence(Definition):

@@ -235,14 +235,19 @@ def render_assessment_report(
         )
     lines.extend(("", "Coverage limitations:", ""))
     lines.extend(f"- {limitation}" for limitation in manifest.limitations)
+    if manifest.exercise_id == "branch-review":
+        source_note = "- Service and firewall records provide independent context."
+    elif powershell:
+        source_note = (
+            "- Script block context is available separately from the 4688 match."
+        )
+    else:
+        source_note = (
+            "- Successful Kerberos context was not evaluated by the failure adapter."
+        )
     lines.extend(
         (
-            "- Script block context is available separately from the 4688 match."
-            if powershell
-            else (
-                "- Successful Kerberos context was not evaluated by the failure "
-                "adapter."
-            ),
+            source_note,
             "- Inventory-derived addresses are context, not direct IP observations.",
             "",
             "## Selected evidence",

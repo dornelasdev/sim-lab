@@ -238,7 +238,7 @@ def prepare_investigation(
 
     root = Path(project_root).resolve()
     if exercise_id in OFFLINE_EXERCISES:
-        return _prepare_corporate_case(root, output_root, exercise_id)
+        return _prepare_recorded_case(root, output_root, exercise_id)
     if exercise_id == "powershell-triage":
         case = prepare_powershell_evidence(root, output_root)
         rules = "simlab_powershell_triage.xml"
@@ -316,9 +316,10 @@ def prepare_investigation(
     return _save_evaluation(case, output_root, windows, alerts, evaluation_details)
 
 
-def _prepare_corporate_case(
+def _prepare_recorded_case(
     root: Path, output_root: str | Path, exercise_id: ExerciseId
 ) -> PreparedInvestigation:
+    from simlab.branch_review import prepare_branch_review_evidence
     from simlab.corp_activity import (
         prepare_corp_activity_evidence,
         prepare_corp_powershell_evidence,
@@ -333,12 +334,46 @@ def _prepare_corporate_case(
             "recorded Wazuh evaluation uses an unsupported manager version"
         )
     windows = tuple(WazuhEvaluationWindow.model_validate(w) for w in fixture["windows"])
-    prepare = (
-        prepare_corp_powershell_evidence
-        if powershell
-        else prepare_corp_activity_evidence
-    )
+    if exercise_id == "branch-review":
+        prepare = prepare_branch_review_evidence
+        limitations = (
+            *fixture["limitations"][:2],
+            "The original rule test is associated with identical process records "
+            "under branch-specific references. Service and firewall records were "
+            "not evaluated.",
+        )
+    elif powershell:
+        prepare = prepare_corp_powershell_evidence
+        limitations = (
+            *fixture["limitations"][:3],
+            "Recorded evaluation of the two WS01 process events. "
+            "Shared routine telemetry is supplied as context.",
+        )
+    else:
+        prepare = prepare_corp_activity_evidence
+        limitations = (
+            *fixture["limitations"][:3],
+            "Recorded evaluation of the original failure windows. "
+            "The expanded activity window was not submitted to Wazuh.",
+        )
     case = prepare(root, output_root)
+    if exercise_id == "branch-review":
+        # Only the evidence references change. Verification below checks exact logs.
+        windows = tuple(
+            window.model_copy(
+                update={
+                    "results": tuple(
+                        result.model_copy(
+                            update={"event_instance_id": evidence.event_instance_id}
+                        )
+                        for result, evidence in zip(
+                            window.results, records, strict=True
+                        )
+                    )
+                }
+            )
+            for window, records in zip(windows, _evaluation_windows(case), strict=True)
+        )
     alerts = _verify_evaluation_windows(case, windows)
     expected_rules = {"100120"} if powershell else {"100101", "100111"}
     if (
@@ -351,14 +386,7 @@ def _prepare_corporate_case(
         "runtime_file_sha256": fixture["runtime_file_sha256"],
         "bridge_sha256": fixture["bridge_sha256"],
         "recorded_source_evaluation_id": fixture["evaluation_id"],
-        "limitations": (
-            *fixture["limitations"][:3],
-            "Recorded evaluation of the two WS01 process events. "
-            "Shared routine telemetry is supplied as context."
-            if powershell
-            else "Recorded evaluation of the original failure windows. "
-            "The expanded activity window was not submitted to Wazuh.",
-        ),
+        "limitations": limitations,
     }
     return _save_evaluation(case, output_root, windows, alerts, evaluation_details)
 

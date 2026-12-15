@@ -27,6 +27,7 @@ from simlab.assessment import (
 from simlab.investigation import (
     EXERCISE_LABELS,
     ExerciseId,
+    context_record_pivot,
     evidence_account,
     evidence_source_ip,
     filter_investigation_evidence,
@@ -143,6 +144,7 @@ def _catalog(root: Path) -> dict:
 
 def _detail(investigation: SavedInvestigation) -> dict:
     case = investigation.case
+    pivot_id, pivot_label = context_record_pivot(case.manifest.exercise_id)
     evaluated = {
         result.event_instance_id
         for window in investigation.windows
@@ -198,6 +200,7 @@ def _detail(investigation: SavedInvestigation) -> dict:
         "alerts": alerts,
         "evidence": evidence,
         "context": investigation_context(investigation),
+        "context_pivot": {"event_id": pivot_id, "label": pivot_label},
         "event_notes": event_notes(investigation),
         "note_labels": NOTE_LABELS,
         "disposition_labels": DISPOSITION_LABELS,

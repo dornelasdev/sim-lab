@@ -49,6 +49,18 @@ class LinuxServiceFields(Definition):
     message: str = Field(alias="Message")
 
 
+class LinuxServiceRequestFields(Definition):
+    """Selected client metadata recorded by a modeled application service."""
+
+    activity: Literal["service-request"] = Field(alias="Activity")
+    unit: str = Field(alias="Unit")
+    identifier: str = Field(alias="Identifier")
+    ip_address: IPv4Address = Field(alias="SourceIp")
+    source_port: Port = Field(alias="SourcePort")
+    resource: str = Field(alias="Resource")
+    message: str = Field(alias="Message")
+
+
 class LinuxSshFields(Definition):
     """Account and peer fields modeled from an OpenSSH sign-in record."""
 
@@ -71,5 +83,6 @@ class LinuxJournalEvent(Definition):
     record_id: int = Field(gt=0)
     computer: str
     data: Annotated[
-        LinuxServiceFields | LinuxSshFields, Field(discriminator="activity")
+        LinuxServiceFields | LinuxServiceRequestFields | LinuxSshFields,
+        Field(discriminator="activity"),
     ]

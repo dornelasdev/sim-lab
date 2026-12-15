@@ -41,6 +41,7 @@ from simlab.investigation import (
     OFFLINE_EXERCISES,
     POWERSHELL_EXERCISES,
     InvestigationEvidence,
+    context_record_pivot,
     evidence_account,
     evidence_source_ip,
     filter_investigation_evidence,
@@ -528,6 +529,7 @@ class InvestigationScreen(Screen):
             return
         loaded = self.investigation
         alert = loaded.alerts[self.alert_index]
+        branch = loaded.case.manifest.exercise_id == "branch-review"
         powershell = loaded.case.manifest.exercise_id in POWERSHELL_EXERCISES
         result_label = (
             "recorded rule-test result"
@@ -550,10 +552,10 @@ class InvestigationScreen(Screen):
             item.event.occurred_at < window_start for item in loaded.case.evidence
         )
         event_pivot = self.query_one("#case-pivot-success", Button)
-        event_pivot.label = "Script blocks" if powershell else "Successful logons"
+        event_id, label = context_record_pivot(loaded.case.manifest.exercise_id)
+        event_pivot.label = label
         event_pivot.disabled = not any(
-            item.event.event_id == (4104 if powershell else 4624)
-            for item in loaded.case.evidence
+            item.event.event_id == event_id for item in loaded.case.evidence
         )
         self.query_one("#case-alert-details", Static).update(
             self.titled_text(
@@ -576,7 +578,9 @@ class InvestigationScreen(Screen):
                         f"Supporting records: {len(records)} | MITRE ATT&CK: "
                         f"{', '.join(alert.mitre_attack_ids)}",
                         "",
-                        "Review the process ancestry and script block before "
+                        "Compare the process event with independent branch records."
+                        if branch
+                        else "Review the process ancestry and script block before "
                         "deciding what requires follow-up."
                         if powershell
                         else "The match supports investigation; password reuse, "
@@ -632,11 +636,8 @@ class InvestigationScreen(Screen):
                 before = self.active_window_start(loaded) - timedelta(microseconds=1)
                 self.query_one("#case-to", Input).value = before.isoformat()
             else:
-                self.query_one("#case-event-id", Select).value = (
-                    "4104"
-                    if loaded.case.manifest.exercise_id in POWERSHELL_EXERCISES
-                    else "4624"
-                )
+                event_id, _ = context_record_pivot(loaded.case.manifest.exercise_id)
+                self.query_one("#case-event-id", Select).value = str(event_id)
         self.query_one("#case-tabs", TabbedContent).active = "case-evidence-pane"
         self.apply_filters()
         self.query_one("#case-event-table", DataTable).focus()
